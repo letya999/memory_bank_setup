@@ -60,8 +60,7 @@ last_verified: {{ГГГГ-ММ-ДД}}
 
 ## Что обновить после принятия
 
-- [ ] [docs/architecture/principles.md](../architecture/principles.md), если изменилось
-      ограничение
-- [ ] [docs/architecture/interfaces.md](../architecture/interfaces.md), если изменилась
-      публичная поверхность
-- [ ] Таблица записей в [docs/adr/index.md](index.md)
+- [docs/architecture/principles.md](../architecture/principles.md), если изменилось ограничение
+- [docs/architecture/interfaces.md](../architecture/interfaces.md), если изменилась публичная
+  поверхность
+- Таблица записей в [docs/adr/index.md](index.md)

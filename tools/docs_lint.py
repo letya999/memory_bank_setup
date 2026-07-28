@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""Проверка документации: frontmatter, ссылки, индексы, mermaid, свежесть.
+
+Запуск:
+    python tools/docs_lint.py                 проверить всё
+    python tools/docs_lint.py --template      режим шаблона: плейсхолдеры разрешены
+    python tools/docs_lint.py --max-age 90    порог протухания в днях
+    python tools/docs_lint.py --format github аннотации для GitHub Actions
+
+Код возврата 1, если есть хотя бы одна ошибка. Предупреждения не влияют на код возврата.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Директории с документацией, которую проверяем.
+DOC_ROOTS = ["docs", "specs", ".work", "plans"]
+
+# Файлы в корне, которые проверяем на целостность ссылок, но не на frontmatter.
+ROOT_DOCS = ["README.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md"]
+
+REQUIRED_FRONTMATTER = {"description", "last_verified"}
+
+# Индекс обязателен, если документов в папке больше этого числа или есть вложенные папки.
+INDEX_THRESHOLD = 4
+
+MAX_DESCRIPTION_LEN = 200
+
+MERMAID_TYPES = {
+    "flowchart", "graph", "sequenceDiagram", "classDiagram", "stateDiagram",
+    "stateDiagram-v2", "erDiagram", "journey", "gantt", "pie", "mindmap",
+    "timeline", "gitGraph", "quadrantChart", "C4Context", "C4Container",
+    "C4Component", "C4Dynamic", "sankey-beta", "block-beta", "xychart-beta",
+}
+
+FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+LINK_RE = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+?)(?:\s+\"[^\"]*\")?\)")
+FENCE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*([^\s`]*)[ \t]*$")
+PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
+CHECKBOX_RE = re.compile(r"^\s*[-*]\s+\[[ xX]\]\s")
+
+
+@dataclass
+class Issue:
+    level: str  # error | warning
+    path: Path
+    line: int
+    code: str
+    message: str
+
+
+class Linter:
+    def __init__(self, template_mode: bool, max_age: int) -> None:
+        self.template_mode = template_mode
+        self.max_age = max_age
+        self.issues: list[Issue] = []
+        self.descriptions: dict[Path, str] = {}
+
+    # -- инфраструктура --------------------------------------------------
+
+    def error(self, path: Path, line: int, code: str, message: str) -> None:
+        self.issues.append(Issue("error", path, line, code, message))
+
+    def warn(self, path: Path, line: int, code: str, message: str) -> None:
+        self.issues.append(Issue("warning", path, line, code, message))
+
+    def collect_files(self) -> list[Path]:
+        files: list[Path] = []
+        for name in ROOT_DOCS:
+            p = ROOT / name
+            if p.exists():
+                files.append(p)
+        for root in DOC_ROOTS:
+            base = ROOT / root
+            if base.exists():
+                files.extend(sorted(base.rglob("*.md")))
+        return files
+
+    def needs_frontmatter(self, path: Path) -> bool:
+        """Frontmatter несут документы, а не рабочие артефакты.
+
+        Файл работы в .work/ живёт неделю и удаляется: описывать его для индекса
+        незачем. Индексы этих папок - другое дело, они долгоживущие.
+        """
+        if path.parent == ROOT:
+            return False
+        rel = path.relative_to(ROOT)
+        return rel.parts[0] in ("docs", "specs") or path.name in ("index.md", "README.md")
+
+    # -- проходы ---------------------------------------------------------
+
+    def run(self) -> int:
+        files = self.collect_files()
+
+        # Первый проход: frontmatter и сбор описаний для сверки с индексами.
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            self.check_frontmatter(path, text)
+
+        # Второй проход: всё остальное, уже зная описания всех файлов.
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            self.check_links(path, text)
+            self.check_index_annotations(path, text)
+            self.check_mermaid(path, text)
+            self.check_state_leak(path, text)
+            if not self.template_mode:
+                self.check_placeholders(path, text)
+
+        self.check_indexes()
+        return self.report()
+
+    def check_frontmatter(self, path: Path, text: str) -> None:
+        if not self.needs_frontmatter(path):
+            return
+
+        m = FRONTMATTER_RE.match(text)
+        if not m:
+            self.error(path, 1, "FM001", "нет frontmatter с description и last_verified")
+            return
+
+        fields: dict[str, str] = {}
+        for offset, raw in enumerate(m.group(1).split("\n"), start=2):
+            if not raw.strip():
+                continue
+            if ":" not in raw:
+                self.error(path, offset, "FM002", f"строка frontmatter без ключа: {raw.strip()}")
+                continue
+            key, value = raw.split(":", 1)
+            fields[key.strip()] = value.strip()
+
+        extra = set(fields) - REQUIRED_FRONTMATTER
+        missing = REQUIRED_FRONTMATTER - set(fields)
+        if missing:
+            self.error(path, 2, "FM003", f"нет обязательных полей: {', '.join(sorted(missing))}")
+        if extra:
+            self.error(
+                path, 2, "FM004",
+                f"лишние поля: {', '.join(sorted(extra))}. Разрешены только description и last_verified",
+            )
+
+        description = fields.get("description", "")
+        if description:
+            self.descriptions[path] = description
+            if len(description) > MAX_DESCRIPTION_LEN:
+                self.warn(
+                    path, 2, "FM005",
+                    f"description длиной {len(description)} символов, порог {MAX_DESCRIPTION_LEN}",
+                )
+            if not description.endswith("."):
+                self.warn(path, 2, "FM006", "description без точки в конце")
+
+        self.check_freshness(path, fields.get("last_verified", ""))
+
+    def check_freshness(self, path: Path, value: str) -> None:
+        if not value:
+            return
+        if PLACEHOLDER_RE.search(value):
+            if not self.template_mode:
+                self.error(path, 3, "FR001", "last_verified не заполнен")
+            return
+        try:
+            verified = dt.date.fromisoformat(value.strip())
+        except ValueError:
+            self.error(path, 3, "FR002", f"last_verified не является датой ГГГГ-ММ-ДД: {value}")
+            return
+        age = (dt.date.today() - verified).days
+        if age < 0:
+            self.error(path, 3, "FR003", f"last_verified в будущем: {value}")
+        elif age > self.max_age:
+            self.warn(
+                path, 3, "FR004",
+                f"не проверялся {age} дней, порог {self.max_age}. Сверь с кодом и обнови дату",
+            )
+
+    def check_links(self, path: Path, text: str) -> None:
+        for line_no, line in iter_lines_outside_fences(text):
+            for match in LINK_RE.finditer(line):
+                target = match.group(2)
+                if target.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                if PLACEHOLDER_RE.search(target) or "*" in target:
+                    continue
+
+                anchor = ""
+                if "#" in target:
+                    target, anchor = target.split("#", 1)
+                if not target:
+                    continue
+
+                resolved = (path.parent / target).resolve()
+                if not resolved.exists():
+                    self.error(
+                        path, line_no, "LN001",
+                        f"ссылка ведёт в никуда: {match.group(2)}",
+                    )
+                    continue
+
+                if anchor and resolved.suffix == ".md":
+                    self.check_anchor(path, line_no, resolved, anchor, match.group(2))
+
+    def check_index_annotations(self, path: Path, text: str) -> None:
+        """В индексе ссылка на документ, поданная списком, обязана быть аннотирована.
+
+        Требование относится к пунктам списка. Ссылки в таблицах и в связном тексте
+        живут по своим правилам: в таблице роль колонки уже задаёт смысл.
+        """
+        if path.name != "index.md":
+            return
+
+        for line_no, item in iter_list_items(text):
+            match = LINK_RE.search(item)
+            if not match:
+                continue
+            target = match.group(2).split("#")[0]
+            if target.startswith(("http://", "https://", "mailto:")) or not target:
+                continue
+            if PLACEHOLDER_RE.search(target) or "*" in target:
+                continue
+            resolved = (path.parent / target).resolve()
+            if not resolved.exists() or resolved.suffix != ".md":
+                continue
+            self.check_annotation(path, line_no, item, match, resolved)
+
+    def check_anchor(self, path: Path, line_no: int, target: Path, anchor: str, raw: str) -> None:
+        text = target.read_text(encoding="utf-8")
+        slugs = {slugify(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+)$", text, re.M)}
+        if anchor.lower() not in slugs:
+            self.warn(path, line_no, "LN002", f"якорь не найден в целевом файле: {raw}")
+
+    def check_annotation(self, path: Path, line_no: int, item: str,
+                         match: re.Match[str], target: Path) -> None:
+        """Ссылка сопровождается описанием того, что внутри и когда это читать."""
+        tail = item[match.end():]
+        if not tail.startswith(":"):
+            self.error(
+                path, line_no, "AN001",
+                f"ссылка в индексе без аннотации: {match.group(2)}. "
+                f"Формат: `[путь](относительный): описание. Читать когда ...`",
+            )
+            return
+
+        annotation = tail[1:].strip()
+        if len(annotation) < 10:
+            self.error(path, line_no, "AN002", f"аннотация слишком короткая: {annotation!r}")
+            return
+
+        expected = self.descriptions.get(target)
+        if expected and not annotations_agree(annotation, expected):
+            self.warn(
+                path, line_no, "AN003",
+                f"аннотация разошлась с description целевого файла.\n"
+                f"    в индексе: {annotation[:80]}\n"
+                f"    в файле:   {expected[:80]}",
+            )
+
+    def check_indexes(self) -> None:
+        for root in DOC_ROOTS:
+            base = ROOT / root
+            if not base.exists():
+                continue
+            for directory in [base, *[d for d in base.rglob("*") if d.is_dir()]]:
+                docs = [p for p in directory.glob("*.md") if p.name != "index.md"]
+                subdirs = [d for d in directory.iterdir() if d.is_dir()]
+                index = directory / "index.md"
+                if index.exists():
+                    self.check_index_completeness(index, docs, subdirs)
+                elif len(docs) > INDEX_THRESHOLD or subdirs:
+                    reason = (
+                        f"{len(docs)} документов" if len(docs) > INDEX_THRESHOLD
+                        else f"{len(subdirs)} вложенных папок"
+                    )
+                    self.error(
+                        directory / "index.md", 1, "IX001",
+                        f"нет index.md, хотя в папке {reason}",
+                    )
+
+    def check_index_completeness(self, index: Path, docs: list[Path], subdirs: list[Path]) -> None:
+        text = index.read_text(encoding="utf-8")
+        linked = {
+            (index.parent / m.group(2).split("#")[0]).resolve()
+            for m in LINK_RE.finditer(text)
+            if not m.group(2).startswith(("http", "mailto:", "#"))
+        }
+        for doc in docs:
+            if doc.resolve() not in linked:
+                self.error(
+                    index, 1, "IX002",
+                    f"документ не упомянут в индексе: {doc.name}",
+                )
+        for sub in subdirs:
+            sub_index = (sub / "index.md").resolve()
+            if sub_index.exists() and sub_index not in linked:
+                self.error(index, 1, "IX003", f"вложенная папка не упомянута: {sub.name}/")
+
+    def check_mermaid(self, path: Path, text: str) -> None:
+        for line_no, info, body in iter_fences(text):
+            if info != "mermaid":
+                continue
+            content = [l for l in body if l.strip() and not l.strip().startswith("%%")]
+            if not content:
+                self.error(path, line_no, "MM001", "пустой блок mermaid")
+                continue
+            first = content[0].strip()
+            kind = first.split()[0].rstrip(";") if first.split() else ""
+            if kind not in MERMAID_TYPES:
+                self.error(
+                    path, line_no, "MM002",
+                    f"неизвестный тип диаграммы: {kind!r}. Блок не отрендерится",
+                )
+            unbalanced = sum(l.count("[") - l.count("]") for l in content)
+            if unbalanced:
+                self.warn(path, line_no, "MM003", "несбалансированные скобки в блоке mermaid")
+
+    def check_state_leak(self, path: Path, text: str) -> None:
+        """Чек-листы прогресса не должны лежать в docs/."""
+        try:
+            rel = path.relative_to(ROOT)
+        except ValueError:
+            return
+        if rel.parts[0] != "docs":
+            return
+        for line_no, line in iter_lines_outside_fences(text):
+            if CHECKBOX_RE.match(line):
+                self.error(
+                    path, line_no, "ST001",
+                    "чек-лист в docs/. Состояние задач живёт в .work/, а не в документации",
+                )
+                return
+
+    def check_placeholders(self, path: Path, text: str) -> None:
+        for line_no, line in iter_lines_outside_fences(text):
+            if PLACEHOLDER_RE.search(line):
+                self.error(
+                    path, line_no, "PH001",
+                    "незаполненный плейсхолдер из шаблона",
+                )
+                return
+
+    # -- вывод -----------------------------------------------------------
+
+    def report(self) -> int:
+        errors = [i for i in self.issues if i.level == "error"]
+        warnings = [i for i in self.issues if i.level == "warning"]
+
+        for issue in sorted(self.issues, key=lambda i: (str(i.path), i.line)):
+            rel = issue.path.relative_to(ROOT) if issue.path.is_relative_to(ROOT) else issue.path
+            mark = "ОШИБКА " if issue.level == "error" else "warning"
+            print(f"{mark} {rel}:{issue.line} [{issue.code}] {issue.message}")
+
+        print()
+        print(f"Ошибок: {len(errors)}, предупреждений: {len(warnings)}")
+        return 1 if errors else 0
+
+    def report_github(self) -> int:
+        errors = [i for i in self.issues if i.level == "error"]
+        for issue in self.issues:
+            rel = issue.path.relative_to(ROOT) if issue.path.is_relative_to(ROOT) else issue.path
+            kind = "error" if issue.level == "error" else "warning"
+            message = issue.message.replace("\n", "%0A")
+            print(f"::{kind} file={rel},line={issue.line},title={issue.code}::{message}")
+        return 1 if errors else 0
+
+
+# -- вспомогательное -----------------------------------------------------
+
+
+def iter_fences(text: str):
+    """Отдаёт (номер строки, язык, строки тела) для каждого блока кода."""
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        m = FENCE_RE.match(lines[i])
+        if m:
+            fence = m.group(2)
+            info = m.group(3)
+            start = i + 1
+            body: list[str] = []
+            i += 1
+            while i < len(lines):
+                closing = FENCE_RE.match(lines[i])
+                if closing and closing.group(2)[0] == fence[0] and len(closing.group(2)) >= len(fence) and not closing.group(3):
+                    break
+                body.append(lines[i])
+                i += 1
+            yield start, info, body
+        i += 1
+
+
+def iter_lines_outside_fences(text: str):
+    """Отдаёт (номер строки, строка) только вне блоков кода."""
+    inside = None
+    for line_no, line in enumerate(text.split("\n"), start=1):
+        m = FENCE_RE.match(line)
+        if m:
+            marker = m.group(2)
+            if inside is None:
+                inside = marker
+            elif marker[0] == inside[0] and len(marker) >= len(inside) and not m.group(3):
+                inside = None
+            continue
+        if inside is None:
+            yield line_no, line
+
+
+def iter_list_items(text: str):
+    """Отдаёт (номер первой строки, текст пункта) для пунктов списка.
+
+    Строки продолжения склеиваются: аннотация обычно не помещается в одну строку,
+    и без склейки проверка видела бы только её начало.
+    """
+    item_start = re.compile(r"^\s*[-*+]\s+")
+    lines = list(iter_lines_outside_fences(text))
+    i = 0
+    while i < len(lines):
+        line_no, line = lines[i]
+        if item_start.match(line):
+            parts = [line]
+            j = i + 1
+            while j < len(lines):
+                nxt_no, nxt = lines[j]
+                if nxt_no != lines[j - 1][0] + 1:
+                    break
+                if not nxt.strip() or item_start.match(nxt) or not nxt.startswith((" ", "	")):
+                    break
+                parts.append(nxt.strip())
+                j += 1
+            yield line_no, " ".join(parts)
+            i = j
+        else:
+            i += 1
+
+
+def slugify(heading: str) -> str:
+    text = re.sub(r"[`*_]", "", heading).strip().lower()
+    text = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE)
+    return re.sub(r"[\s]+", "-", text)
+
+
+def normalize(text: str) -> set[str]:
+    words = re.findall(r"\w+", text.lower(), flags=re.UNICODE)
+    return {w for w in words if len(w) > 3}
+
+
+def annotations_agree(annotation: str, description: str) -> bool:
+    """Аннотация в индексе должна пересекаться по смыслу с description файла.
+
+    Точное совпадение не требуется: в индексе к описанию добавляют «Читать когда ...».
+    Проверяем, что значимые слова описания в аннотации присутствуют.
+    """
+    a, d = normalize(annotation), normalize(description)
+    if not d:
+        return True
+    return len(a & d) / len(d) >= 0.4
+
+
+def main() -> int:
+    # Консоль Windows по умолчанию не в UTF-8, а сообщения на русском.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--template", action="store_true",
+                        help="режим шаблона: плейсхолдеры {{...}} допустимы")
+    parser.add_argument("--max-age", type=int, default=180,
+                        help="порог протухания last_verified в днях")
+    parser.add_argument("--format", choices=["text", "github"], default="text")
+    args = parser.parse_args()
+
+    linter = Linter(template_mode=args.template, max_age=args.max_age)
+    linter.run()
+    if args.format == "github":
+        return linter.report_github()
+    return linter.report()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -28,7 +28,7 @@ last_verified: {{ГГГГ-ММ-ДД}}
 - Решение, у которого есть причина в [docs/adr/index.md](../adr/index.md): история архитектурных
   решений. Это не долг, а выбор.
 - Отсутствие функциональности. Это scope, он живёт в
-  [docs/product/mvp.md](../product/mvp.md): границы MVP и non-goals.
+  [docs/product/vision.md](../product/vision.md): назначение и границы проекта.
 
 ## Как добавить запись
 
