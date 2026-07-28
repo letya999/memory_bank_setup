@@ -1,0 +1,32 @@
+# Секреты и конфигурация окружения
+.env
+.env.*
+!.env.example
+
+# Зависимости
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Сборка
+dist/
+build/
+*.egg-info/
+
+# Кэш инструментов
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.serena/cache/
+
+# Редакторы и ОС
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Черновики планирования. Шаблон и правила зоны версионируются, содержимое нет.
+plans/*
+!plans/README.md
