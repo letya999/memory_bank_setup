@@ -18,8 +18,21 @@ default:
 setup:
     python -m pip install -r {{scripts}}/requirements.txt
 
-# Все проверки, которые гоняет раннер
+# Быстрый набор для pre-commit: секунды
+pre-commit: lint-docs lint-work lint-md
+
+# Набор для pre-push: до минуты
+pre-push: check
+
+# Всё, что гоняет раннер
 check: lint-docs lint-work lint-md lint-yaml build-docs
+
+# Поставить git-хуки, вызывающие те же цели
+hooks:
+    @echo "just pre-commit" > .git/hooks/pre-commit
+    @echo "just pre-push" > .git/hooks/pre-push
+    @chmod +x .git/hooks/pre-commit .git/hooks/pre-push
+    @echo "хуки установлены"
 
 # Структура документации: frontmatter, ссылки, индексы, свежесть, язык
 lint-docs:
@@ -41,17 +54,19 @@ lint-yaml:
 lint-mermaid:
     python {{scripts}}/mermaid_check.py
 
-# Пересобрать индексы, доску работ и нормализовать frontmatter
+# Пересобрать индексы, таблицы фаз и доску работ
+# Работы пересобираются первыми: доска ссылается на папки изменений, и после
+# удаления папки проверка ссылок в docs_lint упала бы на устаревшей доске,
+# которую сама же и собирается починить.
 fix:
-    python {{scripts}}/docs_lint.py --template --fix
     python {{scripts}}/work_lint.py --fix
+    python {{scripts}}/docs_lint.py --template --fix
 
 # Локальный просмотр сайта документации
 docs:
     python -m mkdocs serve -f {{scripts}}/mkdocs.yml
 
-# Сборка сайта. Каталог назначения задан в mkdocs.yml как ../.site и лежит
-# в .gitignore: собранный сайт - артефакт, в репозитории ему делать нечего.
+# Сборка сайта, каталог назначения задан в mkdocs.yml
 build-docs:
     python -m mkdocs build --strict -f {{scripts}}/mkdocs.yml
 

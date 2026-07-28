@@ -19,7 +19,7 @@ updated: {{ГГГГ-ММ-ДД}}
 | [docs/product/vision.md](docs/product/vision.md) | Перед добавлением функции и при споре о приоритетах. |
 | [docs/architecture/principles.md](docs/architecture/principles.md) | Перед изменением зависимостей между модулями. |
 | [docs/architecture/overview.md](docs/architecture/overview.md) | Изменение задевает больше одного модуля. |
-| [docs/architecture/interfaces.md](docs/architecture/interfaces.md) | Меняешь экспорт, команду CLI или формат конфига. |
+| [docs/engineering/quality-gates.md](docs/engineering/quality-gates.md) | Добавляешь или меняешь проверку. |
 | [docs/engineering/coding-rules.md](docs/engineering/coding-rules.md) | Пишешь код в незнакомой области. |
 | [docs/operations/index.md](docs/operations/index.md) | Выпускаешь версию или чинишь поломку. |
 | [docs/adr/index.md](docs/adr/index.md) | Ограничение выглядит ошибочным. Причина уже записана. |
@@ -56,7 +56,7 @@ updated: {{ГГГГ-ММ-ДД}}
 - Состояние задач, чек-листы и прогресс - только в `.work`, никогда в `docs`.
 - Не документируй то, что видно в коде. Документируй границы, связи и причины.
 - Секреты в `.env`, который не коммитится. Хардкод запрещён.
-- Изменение публичной поверхности требует правки `docs/architecture/interfaces.md`.
+- Изменение публичной поверхности требует правки `docs/architecture/principles.md`.
 - Изменение жёсткого правила требует записи в `docs/adr/`, а не коммита.
 - Документация на русском. Латиница только в путях, командах и идентификаторах.
 - Коммиты: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`.

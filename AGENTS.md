@@ -18,7 +18,7 @@ updated: 2026-07-28
 | -------- | --------------- |
 | [README.md](README.md) | Что это, из чего состоит, зачем такое деление. |
 | [QUICKSTART.md](QUICKSTART.md) | Разворачиваешь шаблон в новом проекте. |
-| [docs/engineering/documentation.md](docs/engineering/documentation.md) | Меняешь правило документации или линтер. |
+| [docs/documentation/index.md](docs/documentation/index.md) | Меняешь правило документации, индекса или линтера. |
 | [.work/index.md](.work/index.md) | Начинаешь изменение или продолжаешь прерванное. |
 
 ## Команды
@@ -74,10 +74,10 @@ updated: 2026-07-28
 | Команду | `justfile`, и только туда |
 | Раздел документации | `docs/`, с `index.md` и маркерами таблицы |
 | Решение по шаблону | `docs/adr/`, по `docs/adr/template.md` |
+| Запись техдолга | `.work/tech-debt/`, по `TEMPLATE-DEBT.md` |
 
-Новая проверка описывается в таблице кодов
-[docs/engineering/documentation.md](docs/engineering/documentation.md): правила документации и чем
-они проверяются автоматически.
+Новая проверка описывается в реестре
+[docs/documentation/checks.md](docs/documentation/checks.md): коды проверок документации и работ.
 
 ## Никогда не добавлять
 

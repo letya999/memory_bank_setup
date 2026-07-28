@@ -40,7 +40,7 @@ last_verified: {{ГГГГ-ММ-ДД}}
 
 ## Что обновить
 
-- [docs/architecture/principles.md](../architecture/principles.md): выбранный подход, границы
-  модулей и форматы обмена. Открыть, если решение меняет ограничение.
-- [docs/architecture/interfaces.md](../architecture/interfaces.md): публичная поверхность.
-  Открыть, если решение меняет видимое снаружи.
+- [docs/architecture/principles.md](../architecture/principles.md): архитектурные правила, слои,
+  порты и границы. Открыть, если решение меняет ограничение.
+- [docs/engineering/tech-debt-rules.md](../engineering/tech-debt-rules.md): что считается
+  техдолгом. Открыть, если решение оставляет компромисс.
