@@ -1,0 +1,9 @@
+# Порядок разделов в навигации сайта. Плагин awesome-pages читает этот файл
+# вместо ручного nav в mkdocs.yml.
+nav:
+  - index.md
+  - product
+  - architecture
+  - engineering
+  - operations
+  - adr
