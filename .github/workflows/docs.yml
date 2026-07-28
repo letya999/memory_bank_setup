@@ -5,8 +5,8 @@ on:
     branches: [main]
   pull_request:
 
-# Проверки документации отделены от проверок кода: они быстрые и не требуют
-# матрицы версий. Разделение локальных и раннерных проверок описано в
+# Проверки документации и работ отделены от проверок кода: они быстрые и не
+# требуют матрицы версий. Разделение локальных и раннерных проверок описано в
 # docs/engineering/quality-gates.md.
 
 jobs:
@@ -18,11 +18,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements-docs.txt
 
       - name: Структура документации
         # Флаг --template убрать, когда шаблон превратится в настоящий проект:
         # тогда незаполненный плейсхолдер станет ошибкой.
         run: python tools/docs_lint.py --template --format github
+
+      - name: Папки изменений
+        run: python tools/work_lint.py --format github
+
+      - name: Стиль YAML
+        run: yamllint -c .yamllint.yml .
 
       - name: Разметка markdown
         uses: DavidAnson/markdownlint-cli2-action@v19
@@ -56,32 +65,8 @@ jobs:
           node-version: "20"
 
       - name: Рендер диаграмм
-        # Полный парсинг mermaid. docs_lint проверяет тип диаграммы и скобки,
-        # но синтаксис внутри блока разбирает только сам mermaid.
+        # Полный разбор синтаксиса. docs_lint проверяет тип диаграммы и скобки,
+        # но содержимое блока понимает только сам mermaid.
         run: |
           npm install -g @mermaid-js/mermaid-cli@11
-          mkdir -p /tmp/mermaid
-          status=0
-          while IFS= read -r file; do
-            python - "$file" <<'PY' || status=1
-          import pathlib, re, subprocess, sys, tempfile
-          path = pathlib.Path(sys.argv[1])
-          text = path.read_text(encoding="utf-8")
-          blocks = re.findall(r"^```mermaid\n(.*?)^```", text, re.S | re.M)
-          for i, block in enumerate(blocks):
-              if "{{" in block:
-                  continue  # незаполненный шаблон
-              with tempfile.NamedTemporaryFile("w", suffix=".mmd", delete=False,
-                                               encoding="utf-8") as fh:
-                  fh.write(block)
-                  src = fh.name
-              out = subprocess.run(["mmdc", "-i", src, "-o", f"/tmp/mermaid/out{i}.svg"],
-                                   capture_output=True, text=True)
-              if out.returncode != 0:
-                  print(f"::error file={path},title=mermaid::"
-                        f"блок {i + 1} не рендерится: "
-                        f"{out.stderr.strip().splitlines()[-1] if out.stderr.strip() else 'ошибка'}")
-                  sys.exit(1)
-          PY
-          done < <(grep -rl '^```mermaid' --include='*.md' .)
-          exit $status
+          python tools/mermaid_check.py

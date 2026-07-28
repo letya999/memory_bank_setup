@@ -24,6 +24,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # Директории с документацией, которую проверяем.
 DOC_ROOTS = ["docs", "specs", ".work", "plans"]
 
+# Структуру .work проверяет tools/work_lint.py: там зоны, папки изменений и
+# артефакты субагентов, к которым правила индексов и frontmatter неприменимы.
+# Здесь у .work проверяется только целостность ссылок и разметка.
+STRUCTURE_EXEMPT = [".work"]
+
 # Файлы в корне, которые проверяем на целостность ссылок, но не на frontmatter.
 ROOT_DOCS = ["README.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md"]
 
@@ -93,6 +98,8 @@ class Linter:
         if path.parent == ROOT:
             return False
         rel = path.relative_to(ROOT)
+        if rel.parts[0] in STRUCTURE_EXEMPT:
+            return path.name == "index.md" and len(rel.parts) == 2
         return rel.parts[0] in ("docs", "specs") or path.name in ("index.md", "README.md")
 
     # -- проходы ---------------------------------------------------------
@@ -264,6 +271,8 @@ class Linter:
 
     def check_indexes(self) -> None:
         for root in DOC_ROOTS:
+            if root in STRUCTURE_EXEMPT:
+                continue
             base = ROOT / root
             if not base.exists():
                 continue
