@@ -1,6 +1,6 @@
 ---
-description: Шаблон постановки. Скопировать в specs/active/SPEC-NNN-название.md.
-last_verified: {{ГГГГ-ММ-ДД}}
+description: "Шаблон постановки. Скопировать в specs/active/SPEC-NNN-название.md."
+last_verified: "{{ГГГГ-ММ-ДД}}"
 ---
 
 # SPEC-{{NNN}}: {{НАЗВАНИЕ}}

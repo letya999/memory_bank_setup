@@ -18,6 +18,8 @@ import argparse
 import datetime as dt
 import re
 import sys
+
+import yaml
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -150,6 +152,7 @@ class Linter:
             self.check_mermaid(path, text)
             self.check_state_leak(path, text)
             self.check_language(path, text)
+            self.check_index_form(path, text)
             if not self.template_mode:
                 self.check_placeholders(path, text)
 
@@ -167,15 +170,21 @@ class Linter:
             self.error(path, 1, "FM001", "нет frontmatter с description и last_verified")
             return
 
-        fields: dict[str, str] = {}
-        for offset, raw in enumerate(m.group(1).split("\n"), start=2):
-            if not raw.strip():
-                continue
-            if ":" not in raw:
-                self.error(path, offset, "FM002", f"строка frontmatter без ключа: {raw.strip()}")
-                continue
-            key, value = raw.split(":", 1)
-            fields[key.strip()] = value.strip()
+        # Разбор настоящим парсером. Построчное чтение прощает двоеточие внутри
+        # значения и фигурные скобки плейсхолдера, а любой инструмент, читающий
+        # frontmatter всерьёз, на них падает.
+        try:
+            fields = yaml.safe_load(m.group(1)) or {}
+        except yaml.YAMLError as exc:
+            self.error(
+                path, 2, "FM007",
+                f"frontmatter не разбирается как YAML: {str(exc).splitlines()[0]}. "
+                f"Значения со спецсимволами берутся в кавычки",
+            )
+            return
+        if not isinstance(fields, dict):
+            self.error(path, 2, "FM007", "frontmatter должен быть отображением")
+            return
 
         extra = set(fields) - REQUIRED_FRONTMATTER
         missing = REQUIRED_FRONTMATTER - set(fields)
@@ -184,10 +193,11 @@ class Linter:
         if extra:
             self.error(
                 path, 2, "FM004",
-                f"лишние поля: {', '.join(sorted(extra))}. Разрешены только description и last_verified",
+                f"лишние поля: {', '.join(sorted(extra))}. "
+                f"Разрешены только description и last_verified",
             )
 
-        description = fields.get("description", "")
+        description = str(fields.get("description", ""))
         if description:
             self.descriptions[path] = description
             if len(description) > MAX_DESCRIPTION_LEN:
@@ -198,7 +208,7 @@ class Linter:
             if not description.endswith("."):
                 self.warn(path, 2, "FM006", "description без точки в конце")
 
-        self.check_freshness(path, fields.get("last_verified", ""))
+        self.check_freshness(path, str(fields.get("last_verified", "")))
 
     def check_freshness(self, path: Path, value: str) -> None:
         if not value:
@@ -398,6 +408,32 @@ class Linter:
                         "таблица содержимого разошлась с папкой. Запусти just fix",
                     )
 
+    def check_index_form(self, path: Path, text: str) -> None:
+        """Индекс состоит из frontmatter, заголовка и генерируемой таблицы.
+
+        Правила ведения зоны в индексе не живут: для них есть отдельный раздел.
+        Индекс, обросший правилами, перестают открывать ради оглавления, а
+        правила в нём разъезжаются с теми, что лежат в своём месте.
+        """
+        if path.name != "index.md":
+            return
+        m = FRONTMATTER_RE.match(text)
+        body = text[m.end():] if m else text
+        start = body.find(TABLE_START)
+        if start == -1:
+            return
+        head = body[:start]
+        extra = [
+            line for line in head.split(chr(10))
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        if extra:
+            self.error(
+                path, 1, "IX006",
+                f"в индексе есть текст помимо заголовка и таблицы: {extra[0][:60]}. "
+                f"Правила зоны живут в docs/documentation, а не здесь",
+            )
+
     def check_indexes(self) -> None:
         for root in DOC_ROOTS:
             if root in STRUCTURE_EXEMPT:
@@ -560,16 +596,15 @@ def iter_list_items(text: str):
 
 
 def read_frontmatter(path: Path) -> dict:
-    """Возвращает поля frontmatter. Разбор построчный: в схеме только скаляры."""
+    """Возвращает поля frontmatter, разобранные YAML-парсером."""
     m = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
     if not m:
         return {}
-    fields = {}
-    for line in m.group(1).split("\n"):
-        if ":" in line:
-            key, value = line.split(":", 1)
-            fields[key.strip()] = value.strip()
-    return fields
+    try:
+        fields = yaml.safe_load(m.group(1))
+    except yaml.YAMLError:
+        return {}
+    return fields if isinstance(fields, dict) else {}
 
 
 def slugify(heading: str) -> str:

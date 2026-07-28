@@ -1,17 +1,9 @@
 ---
-description: Доска текущих работ.
-last_verified: {{ГГГГ-ММ-ДД}}
+description: "Доска текущих работ."
+last_verified: "{{ГГГГ-ММ-ДД}}"
 ---
 
 # Работы
-
-Одна папка на изменение в одной из трёх зон: `todo`, `in-progress`, `done`. Реестр техдолга - в
-`tech-debt`.
-
-Правила ведения - [docs/documentation/zones.md](../docs/documentation/zones.md): зоны знания и
-режим обновления каждой.
-
-## Доска
 
 <!-- ДОСКА: генерируется через just fix, руками не править -->
 

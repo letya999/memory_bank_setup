@@ -1,6 +1,6 @@
 ---
-description: Шаблон записи решения. Скопировать в ADR-NNNN-краткое-название.md.
-last_verified: {{ГГГГ-ММ-ДД}}
+description: "Шаблон записи решения. Скопировать в ADR-NNNN-краткое-название.md."
+last_verified: "{{ГГГГ-ММ-ДД}}"
 ---
 
 # ADR-{{NNNN}}: {{РЕШЕНИЕ ОДНОЙ ФРАЗОЙ}}
@@ -40,7 +40,7 @@ last_verified: {{ГГГГ-ММ-ДД}}
 
 ## Что обновить
 
-- [docs/architecture/principles.md](../architecture/principles.md): архитектурные правила, слои,
-  порты и границы. Открыть, если решение меняет ограничение.
+- [docs/architecture/principles.md](../architecture/principles.md): архитектурные правила
+  проекта, границы и зависимости. Открыть, если решение меняет ограничение.
 - [docs/engineering/tech-debt-rules.md](../engineering/tech-debt-rules.md): что считается
   техдолгом. Открыть, если решение оставляет компромисс.

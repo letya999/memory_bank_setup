@@ -1,9 +1,9 @@
 ---
-spec: null
-phases:
-  - id: P-1
-    title: Название фазы
-    tasks:
+spec: "null"
+phases: 
+- id: "P-1"
+title: "Название фазы"
+tasks: 
       - T-01
       - T-02
 ---

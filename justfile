@@ -1,8 +1,8 @@
 # Единая точка входа. Агент и человек запускают только эти команды, а не
 # инструменты напрямую: пути к конфигам и флаги живут здесь, а не в головах.
 #
-# just            список команд
-# just check      всё, что гоняет раннер
+# Имя цели читается как действие: check- проверяет, fix- исправляет,
+# build- собирает, docs - про сайт документации.
 
 scripts := "docs_scripts"
 
@@ -14,18 +14,9 @@ export PYTHONUTF8 := "1"
 default:
     @just --list --unsorted
 
-# Установить зависимости документации
+# Поставить зависимости
 setup:
     python -m pip install -r {{scripts}}/requirements.txt
-
-# Быстрый набор для pre-commit: секунды
-pre-commit: lint-docs lint-work lint-md
-
-# Набор для pre-push: до минуты
-pre-push: check
-
-# Всё, что гоняет раннер
-check: lint-docs lint-work lint-md lint-yaml build-docs
 
 # Поставить git-хуки, вызывающие те же цели
 hooks:
@@ -34,30 +25,42 @@ hooks:
     @chmod +x .git/hooks/pre-commit .git/hooks/pre-push
     @echo "хуки установлены"
 
+# Быстрый набор для коммита: секунды
+pre-commit: check-docs check-work check-markdown
+
+# Набор для push: до минуты
+pre-push: check
+
+# Всё, что гоняет раннер
+check: check-docs check-work check-markdown check-yaml build-docs
+
+# То же, что гоняет раннер при слиянии. В шаблоне совпадает с check, а в
+# проекте сюда добавляются тесты, типы и сборка кода.
+ci: check
+
 # Структура документации: frontmatter, ссылки, индексы, свежесть, язык
-lint-docs:
+check-docs:
     python {{scripts}}/docs_lint.py --template
 
-# Папки изменений в .work
-lint-work:
+# Папки изменений и реестр техдолга в .work
+check-work:
     python {{scripts}}/work_lint.py
 
 # Разметка markdown. Через npx, чтобы не требовать глобальной установки.
-lint-md:
+check-markdown:
     npx --yes markdownlint-cli2 --config {{scripts}}/.markdownlint-cli2.jsonc "**/*.md"
 
 # Стиль YAML
-lint-yaml:
+check-yaml:
     python -m yamllint -c {{scripts}}/.yamllint.yml .
 
 # Полный разбор диаграмм mermaid, требует @mermaid-js/mermaid-cli
-lint-mermaid:
+check-mermaid:
     python {{scripts}}/mermaid_check.py
 
-# Пересобрать индексы, таблицы фаз и доску работ
-# Работы пересобираются первыми: доска ссылается на папки изменений, и после
-# удаления папки проверка ссылок в docs_lint упала бы на устаревшей доске,
-# которую сама же и собирается починить.
+# Пересобрать индексы, таблицы фаз и доску работ.
+# Работы идут первыми: доска ссылается на папки изменений, и после удаления
+# папки проверка ссылок упала бы на устаревшей доске, которую сама же чинит.
 fix:
     python {{scripts}}/work_lint.py --fix
     python {{scripts}}/docs_lint.py --template --fix
