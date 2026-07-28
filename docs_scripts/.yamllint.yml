@@ -31,5 +31,9 @@ rules:
     allowed-values: ["true", "false"]
     check-keys: false
   document-start: disable
+  # Перевод строки в репозитории задан через .gitattributes, git приводит его к
+  # LF при коммите. Проверять рабочую копию бессмысленно: правило срабатывает
+  # только на Windows и только до коммита.
+  new-lines: disable
   octal-values: enable
   key-duplicates: enable

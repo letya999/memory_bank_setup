@@ -64,14 +64,16 @@ CHECKBOX_RE = re.compile(r"^\s*[-*]\s+\[[ xX]\]\s")
 TABLE_START = "<!-- СОДЕРЖИМОЕ: генерируется через just fix, руками не править -->"
 TABLE_END = "<!-- КОНЕЦ СОДЕРЖИМОГО -->"
 
-# Документация ведётся на русском. Латиница остаётся в путях, командах и
-# идентификаторах, поэтому доля кириллицы считается только по связному тексту,
-# из которого вырезаны код, ссылки и служебная разметка.
+# Документация ведётся на русском. Считаются слова, а не буквы: имя собственное
+# вроде Conventional Commits перевешивает короткую фразу по буквам, но остаётся
+# двумя словами из восьми. Код и ссылки вырезаются: пути, команды и
+# идентификаторы латинские по определению.
 MIN_CYRILLIC_RATIO = 0.5
+MIN_WORDS = 8
 CODE_SPAN_RE = re.compile(r"`[^`]*`")
 MD_LINK_RE = re.compile(r"\[[^\]\n]*\]\([^)]*\)")
-CYRILLIC_RE = re.compile(r"[а-яёА-ЯЁ]")
-LATIN_RE = re.compile(r"[a-zA-Z]")
+CYRILLIC_WORD_RE = re.compile(r"[а-яёА-ЯЁ]{2,}")
+LATIN_WORD_RE = re.compile(r"[a-zA-Z]{2,}")
 
 
 @dataclass
@@ -318,8 +320,9 @@ class Linter:
                 continue
             # Ссылка целиком вырезается вместе с текстом: в нём обычно путь.
             prose = MD_LINK_RE.sub(" ", CODE_SPAN_RE.sub(" ", stripped))
-            cyr, lat = len(CYRILLIC_RE.findall(prose)), len(LATIN_RE.findall(prose))
-            if cyr + lat < 25:
+            cyr = len(CYRILLIC_WORD_RE.findall(prose))
+            lat = len(LATIN_WORD_RE.findall(prose))
+            if cyr + lat < MIN_WORDS:
                 continue
             if cyr / (cyr + lat) < MIN_CYRILLIC_RATIO:
                 self.error(
@@ -388,7 +391,7 @@ class Linter:
                 if text[start:end].strip() == fresh.strip():
                     continue
                 if self.fix:
-                    index.write_text(text[:start] + fresh + text[end:], encoding="utf-8")
+                    index.write_text(text[:start] + fresh + text[end:], encoding="utf-8", newline="\n")
                 else:
                     self.error(
                         index, 1, "IX005",

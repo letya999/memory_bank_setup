@@ -23,8 +23,8 @@ cp .env.example .env
 ```
 
 Заполни обязательные переменные. Полный список и значения по умолчанию -
-[docs/operations/deployment.md](docs/operations/deployment.md): окружения, конфигурация и порядок
-выпуска.
+[docs/operations/configuration.md](docs/operations/configuration.md): переменные окружения,
+секреты и подключения.
 
 ## Запуск
 

@@ -256,7 +256,7 @@ class WorkLinter:
             self.error(index, "WK40", "в index.md нет маркеров доски")
             return
         start, end = bounds
-        index.write_text(text[:start] + self.render_board() + text[end:], encoding="utf-8")
+        index.write_text(text[:start] + self.render_board() + text[end:], encoding="utf-8", newline="\n")
 
     def check_board(self) -> None:
         index = WORK / "index.md"
@@ -287,7 +287,7 @@ class WorkLinter:
         )
         new = f"---\n{dumped}---\n{change.body}"
         if new != file.read_text(encoding="utf-8"):
-            file.write_text(new, encoding="utf-8")
+            file.write_text(new, encoding="utf-8", newline="\n")
 
     # -- вывод -----------------------------------------------------------
 
