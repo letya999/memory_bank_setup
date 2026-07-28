@@ -1,0 +1,58 @@
+# Конвейер GitLab. Как и в GitHub Actions, здесь нет ни одной команды
+# инструмента напрямую - только вызовы just. Команда, появившаяся в конвейере в
+# обход justfile, локально не воспроизводится, и разбирать её падение
+# приходится вслепую.
+#
+# Оба конвейера вызывают одни и те же цели, поэтому разойтись между собой они
+# тоже не могут.
+
+stages:
+  - check
+  - diagrams
+
+default:
+  image: python:3.12-slim
+  before_script:
+    # just ставится из релиза, а не из пакетного менеджера: в slim-образе его
+    # нет, а версия из репозитория дистрибутива обычно отстаёт на годы.
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends curl ca-certificates
+    - curl -fsSL https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+    - just setup
+
+variables:
+  # Плагин даты последней правки читает историю файлов, поэтому нужна полная
+  # копия, а не срез глубиной один коммит.
+  GIT_DEPTH: "0"
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  key:
+    files:
+      - docs_scripts/requirements.txt
+  paths:
+    - .cache/pip
+
+check:
+  stage: check
+  script:
+    - just ci
+  artifacts:
+    when: on_failure
+    paths:
+      - .site/
+    expire_in: 1 day
+
+diagrams:
+  stage: diagrams
+  image: node:20-slim
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends python3 curl ca-certificates
+    - curl -fsSL https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+    - npm install -g @mermaid-js/mermaid-cli@11
+  script:
+    # Полный разбор синтаксиса диаграмм. check-docs проверяет тип и скобки, но
+    # содержимое блока понимает только сам mermaid.
+    - just check-mermaid
+  allow_failure: false

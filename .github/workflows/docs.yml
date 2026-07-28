@@ -1,16 +1,16 @@
-name: docs
+name: check
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
 
-# Проверки документации отделены от проверок кода: они быстрые и не требуют
-# матрицы версий. Разделение локальных и раннерных проверок описано в
-# docs/engineering/quality-gates.md.
+# Здесь нет ни одной команды инструмента напрямую, только вызовы just. Команда,
+# появившаяся в конвейере в обход justfile, локально не воспроизводится, и
+# разбирать её падение приходится вслепую.
 #
-# Раннер вызывает те же цели just, что и разработчик локально. Списки проверок
-# физически не могут разойтись, потому что список один.
+# Тот же набор целей вызывает .gitlab-ci.yml, поэтому конвейеры не могут
+# разойтись между собой.
 
 jobs:
   check:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Плагин git-revision-date читает историю файлов, поэтому нужна
+          # Плагин даты последней правки читает историю файлов, поэтому нужна
           # полная копия, а не срез глубиной один коммит.
           fetch-depth: 0
 
@@ -36,9 +36,9 @@ jobs:
       - run: just setup
 
       - name: Все проверки
-        run: just check
+        run: just ci
 
-  mermaid:
+  diagrams:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,9 +53,9 @@ jobs:
 
       - uses: extractions/setup-just@v3
 
-      - name: Рендер диаграмм
-        # Полный разбор синтаксиса. docs_lint проверяет тип диаграммы и скобки,
-        # но содержимое блока понимает только сам mermaid.
+      - name: Разбор диаграмм
+        # check-docs проверяет тип диаграммы и скобки, но содержимое блока
+        # понимает только сам mermaid.
         run: |
           npm install -g @mermaid-js/mermaid-cli@11
-          just lint-mermaid
+          just check-mermaid
