@@ -4,7 +4,6 @@ mkdocs==1.6.1
 mkdocs-material==9.5.49
 pymdown-extensions==10.13
 
-# Линтер работ: чтение state.yaml и его переформатирование без потери комментариев.
+# Разбор frontmatter в линтере работ и проверка стиля YAML.
 PyYAML==6.0.2
-ruamel.yaml==0.18.10
 yamllint==1.35.1
