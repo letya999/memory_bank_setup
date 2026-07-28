@@ -1,0 +1,61 @@
+name: check
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+# Здесь нет ни одной команды инструмента напрямую, только вызовы just. Команда,
+# появившаяся в конвейере в обход justfile, локально не воспроизводится, и
+# разбирать её падение приходится вслепую.
+#
+# Тот же набор целей вызывает .gitlab-ci.yml, поэтому конвейеры не могут
+# разойтись между собой.
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Плагин даты последней правки читает историю файлов, поэтому нужна
+          # полная копия, а не срез глубиной один коммит.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: extractions/setup-just@v3
+
+      - run: just setup
+
+      - name: Все проверки
+        run: just ci
+
+  diagrams:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: extractions/setup-just@v3
+
+      - name: Разбор диаграмм
+        # check-docs проверяет тип диаграммы и скобки, но содержимое блока
+        # понимает только сам mermaid.
+        run: |
+          npm install -g @mermaid-js/mermaid-cli@11
+          just check-mermaid
