@@ -62,5 +62,6 @@ last_verified: {{ГГГГ-ММ-ДД}}
 
 - [ ] [docs/architecture/principles.md](../architecture/principles.md), если изменилось
       ограничение
-- [ ] [docs/contracts/index.md](../contracts/index.md), если изменился контракт
+- [ ] [docs/architecture/interfaces.md](../architecture/interfaces.md), если изменилась
+      публичная поверхность
 - [ ] Таблица записей в [docs/adr/index.md](index.md)
