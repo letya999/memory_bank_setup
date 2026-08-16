@@ -38,6 +38,10 @@ check: docs-check
 # То же, что гоняет раннер в шаблоне.
 ci: docs-check
 
+# В main вливается только dev. Вне merge request проверка ничего не запрещает.
+check-main-source:
+    python {{scripts}}/run_tool.py {{scripts}}/branch_flow.py
+
 # Проверить YAML-профили размеров, шаблоны и подсказки стеков.
 docs-check-sizes:
     python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --check-profiles

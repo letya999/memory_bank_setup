@@ -29,7 +29,7 @@ variables:
 cache:
   key:
     files:
-      - docs_scripts/requirements.txt
+      - docs_scripts/requirements-core.txt
   paths:
     - .cache/pip
 
@@ -42,6 +42,13 @@ check:
     paths:
       - .site/
     expire_in: 1 day
+
+main-source:
+  stage: check
+  rules:
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
+  script:
+    - just check-main-source
 
 site:
   stage: site
