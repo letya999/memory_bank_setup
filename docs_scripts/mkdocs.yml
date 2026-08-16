@@ -7,7 +7,7 @@ site_description: "{{ОДНО_ПРЕДЛОЖЕНИЕ_О_НАЗНАЧЕНИИ}}"
 repo_url: https://github.com/{{OWNER}}/{{REPO}}
 edit_uri: edit/main/docs/
 
-docs_dir: ../docs
+docs_dir: ../memory_bank/project_templates/docs
 site_dir: ../.site
 
 # specs и .work в сайт не входят: это рабочие артефакты, а не документация

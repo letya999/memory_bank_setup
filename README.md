@@ -20,7 +20,8 @@
 
 ## Размеры memory bank
 
-Размер задаётся YAML-файлом в `docs_scripts/memory_bank/sizes/`.
+Размер задаётся YAML-файлом в `memory_bank/sizes/`. Полный физический скелет будущего
+проекта лежит в `memory_bank/project_templates/`.
 
 | Размер | Когда использовать | Что внутри |
 | ------ | ------------------ | ---------- |
@@ -38,16 +39,14 @@ YAML содержит список файлов, исходные шаблоны
 ├── AGENTS.md            роутер для агентов: команды, правила, маршруты
 ├── CLAUDE.md            специфика Claude Code, импортирует AGENTS.md
 ├── QUICKSTART.md        как развернуть шаблон
-├── SECURITY.md          порядок сообщения об уязвимости
 ├── justfile             единственная точка входа для всех команд
 │
-├── docs/                текущее состояние проекта
-├── specs/active/        действующие требования
-├── specs/archive/       старые требования
-├── docs/adr/            долговременные решения
-│
-├── .work/               временный процесс изменений
-├── docs_scripts/        линтеры, setup, YAML-профили и optional site tooling
+├── memory_bank/
+│   ├── sizes/           состав minimal, medium и maximum
+│   ├── stacks/          необязательные подсказки по стеку
+│   ├── agent_templates/ инструкции агенту по типам документов
+│   └── project_templates/ полный физический скелет memory bank
+├── docs_scripts/        bootstrap, линтеры, setup и optional site tooling
 ├── .github/workflows/   optional GitHub CI
 └── .gitlab-ci.yml       optional GitLab CI
 ```
@@ -97,7 +96,7 @@ dispatcher читает тот же файл и переводит задачу 
 **Базовый слой без npm.** Core memory bank требует Python и `just`. Node/npm нужны только для
 optional site layer.
 
-**Шаблон ничего не навязывает.** YAML-подсказки стеков лежат в `docs_scripts/memory_bank/stacks/`,
+**Шаблон ничего не навязывает.** YAML-подсказки стеков лежат в `memory_bank/stacks/`,
 но проект выбирает свои реальные команды и инструменты.
 
 ## Лицензия

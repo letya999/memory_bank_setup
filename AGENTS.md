@@ -9,8 +9,9 @@ updated: "2026-07-29"
 Шаблон документации для опенсорс-проекта, который делают один-четыре человека с AI-агентами.
 Разделяет знание по режиму обновления и проверяет конвенции линтерами.
 
-Этот файл про работу **над самим шаблоном**. Заготовка для целевого проекта -
-[AGENTS.template.md](AGENTS.template.md): её заполняют и переименовывают при развёртывании.
+Этот файл про работу **над самим шаблоном**. Полный скелет целевого проекта лежит в
+[memory_bank/project_templates/](memory_bank/project_templates/README.md); его `AGENTS.md`
+копируется в корень при развёртывании.
 
 ## Читать в первую очередь
 
@@ -18,9 +19,9 @@ updated: "2026-07-29"
 | -------- | --------------- |
 | [README.md](README.md) | Что это, из чего состоит, зачем такое деление. |
 | [QUICKSTART.md](QUICKSTART.md) | Разворачиваешь шаблон в новом проекте. |
-| [docs/documentation/index.md](docs/documentation/index.md) | Меняешь правило документации, индекса или линтера. |
-| [docs/engineering/quality-gates.md](docs/engineering/quality-gates.md) | Добавляешь или переименовываешь проверку. |
-| [.work/index.md](.work/index.md) | Начинаешь изменение или продолжаешь прерванное. |
+| [memory_bank/project_templates/docs/documentation/index.md](memory_bank/project_templates/docs/documentation/index.md) | Меняешь правило документации, индекса или линтера. |
+| [memory_bank/project_templates/docs/engineering/quality-gates.md](memory_bank/project_templates/docs/engineering/quality-gates.md) | Добавляешь или переименовываешь проверку. |
+| [memory_bank/project_templates/.work/index.md](memory_bank/project_templates/.work/index.md) | Меняешь модель папки изменения. |
 
 ## Команды
 
@@ -84,17 +85,19 @@ updated: "2026-07-29"
 | -------------- | ---- |
 | Проверку документации | `docs_scripts/docs_lint.py`, код вида `XX999` |
 | Проверку работ | `docs_scripts/work_lint.py`, код вида `WKNN` |
-| Размер memory bank | `docs_scripts/memory_bank/sizes/*.yaml` |
-| Шаблон для агента | `docs_scripts/memory_bank/agent_templates/` |
-| Подсказку стека | `docs_scripts/memory_bank/stacks/*.yaml` |
+| Размер memory bank | `memory_bank/sizes/*.yaml` |
+| Шаблон для агента | `memory_bank/agent_templates/` |
+| Подсказку стека | `memory_bank/stacks/*.yaml` |
 | Команду | `justfile`, и только туда |
 | Шаг конвейера | обе конфигурации сразу, вызовом цели `just` |
-| Раздел документации | `docs/`, с `index.md` и маркерами таблицы |
-| Решение по шаблону | `docs/adr/`, по `docs/adr/template.md` |
-| Запись техдолга | `.work/tech-debt/`, по `TEMPLATE-DEBT.md` |
+| Файл будущего проекта | `memory_bank/project_templates/` |
+| Раздел документации | `memory_bank/project_templates/docs/`, с `index.md` и маркерами таблицы |
+| Решение по шаблону | `memory_bank/project_templates/docs/adr/`, по `template.md` |
+| Запись техдолга | `memory_bank/project_templates/.work/tech-debt/`, по `TEMPLATE-DEBT.md` |
 
 Новая проверка описывается в реестре
-[docs/documentation/checks.md](docs/documentation/checks.md): коды проверок документации и работ.
+[memory_bank/project_templates/docs/documentation/checks.md](memory_bank/project_templates/docs/documentation/checks.md):
+коды проверок документации и работ.
 
 ## Никогда не добавлять
 

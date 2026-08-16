@@ -40,13 +40,13 @@ just docs-init maximum
 Состав каждого размера лежит в YAML:
 
 ```text
-docs_scripts/memory_bank/sizes/minimal.yaml
-docs_scripts/memory_bank/sizes/medium.yaml
-docs_scripts/memory_bank/sizes/maximum.yaml
+memory_bank/sizes/minimal.yaml
+memory_bank/sizes/medium.yaml
+memory_bank/sizes/maximum.yaml
 ```
 
-Команда разворачивает root-шаблоны и удаляет только управляемые файлы, которые есть в других
-размерах, но не входят в выбранный.
+Команда копирует выбранное подмножество из `memory_bank/project_templates/` и удаляет только
+управляемые файлы, которые есть в других размерах, но не входят в выбранный.
 
 ## 4. Заполнить
 

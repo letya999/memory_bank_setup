@@ -25,7 +25,8 @@ import yaml
 from dataclasses import dataclass
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ROOT = REPO_ROOT / "memory_bank" / "project_templates"
 
 # Директории с документацией, которую проверяем.
 DOC_ROOTS = ["docs", "specs", ".work"]
@@ -40,8 +41,6 @@ STRUCTURE_EXEMPT = [".work"]
 # шаблон с битыми ссылками внутри нечестно.
 ROOT_DOCS = [
     "README.md", "AGENTS.md", "CLAUDE.md", "SECURITY.md", "QUICKSTART.md",
-    "README.template.md", "AGENTS.template.md", "CLAUDE.template.md",
-    "QUICKSTART.template.md",
 ]
 
 REQUIRED_FRONTMATTER = {"description", "last_verified"}
@@ -126,17 +125,22 @@ class Linter:
         try:
             out = subprocess.check_output(
                 ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
-                cwd=ROOT,
+                cwd=REPO_ROOT,
                 text=True,
                 stderr=subprocess.DEVNULL,
             )
         except (OSError, subprocess.CalledProcessError):
             return []
         files: list[Path] = []
+        template_prefix = Path("memory_bank/project_templates")
         allowed_roots = ("docs", "specs", ".work")
         allowed_root_docs = set(ROOT_DOCS)
         for raw in out.splitlines():
             rel = Path(raw)
+            try:
+                rel = rel.relative_to(template_prefix)
+            except ValueError:
+                continue
             if rel.suffix != ".md":
                 continue
             if rel.as_posix() in allowed_root_docs or rel.parts[:1] and rel.parts[0] in allowed_roots:
@@ -277,7 +281,7 @@ class Linter:
                 if not target:
                     continue
 
-                resolved = (path.parent / target).resolve()
+                resolved = self.resolve_link(path, target)
                 if not resolved.exists():
                     self.error(
                         path, line_no, "LN001",
@@ -304,10 +308,24 @@ class Linter:
                 continue
             if PLACEHOLDER_RE.search(target) or "*" in target:
                 continue
-            resolved = (path.parent / target).resolve()
+            resolved = self.resolve_link(path, target)
             if not resolved.exists() or resolved.suffix != ".md":
                 continue
             self.check_annotation(path, line_no, item, match, resolved)
+
+    @staticmethod
+    def resolve_link(path: Path, target: str) -> Path:
+        """Разрешить ссылку так, как она будет выглядеть после развёртывания.
+
+        В project_templates лежит только memory bank, а `docs_scripts/` и другие
+        инфраструктурные файлы уже находятся в корне целевого репозитория.
+        """
+        resolved = (path.parent / target).resolve()
+        if resolved.exists() or not resolved.is_relative_to(ROOT):
+            return resolved
+        deployed_rel = resolved.relative_to(ROOT)
+        repo_target = REPO_ROOT / deployed_rel
+        return repo_target if repo_target.exists() else resolved
 
     def check_anchor(self, path: Path, line_no: int, target: Path, anchor: str, raw: str) -> None:
         text = target.read_text(encoding="utf-8")

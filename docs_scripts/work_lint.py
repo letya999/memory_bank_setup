@@ -26,7 +26,7 @@ except ImportError:  # pragma: no cover
     print("Нужен PyYAML: just docs-setup-core", file=sys.stderr)
     raise SystemExit(2)
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent / "memory_bank" / "project_templates"
 WORK = ROOT / ".work"
 ZONES = ("todo", "in-progress", "done")
 DEBT = WORK / "tech-debt"
