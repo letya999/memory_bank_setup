@@ -50,24 +50,31 @@ docs-check-docs:
 docs-check-work:
     python {{scripts}}/run_tool.py {{scripts}}/work_lint.py
 
+# Структура спецификаций и их индексы.
+docs-check-specs:
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py
+
 # Стиль YAML.
 docs-check-yaml:
     python {{scripts}}/run_tool.py --module yamllint -c {{scripts}}/.yamllint.yml .
 
 # Базовый check без Node/npm и без сборки сайта.
-docs-check: docs-check-sizes docs-check-docs docs-check-work docs-check-yaml
+docs-check: docs-check-sizes docs-check-docs docs-check-specs docs-check-work docs-check-yaml
 
 # Быстрый staged-only check для pre-commit.
 docs-check-changed:
     python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --check-profiles
     python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --template --changed-only
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py
 
-# Пересобрать индексы, таблицы фаз и доску работ.
+# Пересобрать индексы документации, спецификаций и доску работ.
 fix: docs-fix
 
 docs-fix:
-    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
     python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --template --fix
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py --fix
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
 
 # Развернуть шаблон выбранного размера.
 init:
@@ -76,7 +83,9 @@ init:
 
 docs-init size="medium":
     python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --size {{size}}
-    @just docs-fix
+    python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --init-template --fix
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py --fix
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
 
 # Диагностика окружения документации.
 docs-doctor:

@@ -26,15 +26,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-ROOT = REPO_ROOT / "memory_bank" / "project_templates"
+TEMPLATE_ROOT = REPO_ROOT / "memory_bank" / "project_templates"
+ROOT = REPO_ROOT if (REPO_ROOT / "docs").is_dir() else TEMPLATE_ROOT
 
 # Директории с документацией, которую проверяем.
-DOC_ROOTS = ["docs", "specs", ".work"]
+DOC_ROOTS = ["docs"]
 
 # Структуру .work проверяет docs_scripts/work_lint.py: там зоны, папки изменений и
 # артефакты субагентов, к которым правила индексов и frontmatter неприменимы.
 # Здесь у .work проверяется только целостность ссылок и разметка.
-STRUCTURE_EXEMPT = [".work"]
+STRUCTURE_EXEMPT: list[str] = []
 
 # Файлы в корне: проверяем ссылки, разметку и язык, но не frontmatter.
 # Заготовки с суффиксом .template проверяются наравне с рабочими: разворачивать
@@ -132,15 +133,16 @@ class Linter:
         except (OSError, subprocess.CalledProcessError):
             return []
         files: list[Path] = []
-        template_prefix = Path("memory_bank/project_templates")
-        allowed_roots = ("docs", "specs", ".work")
+        template_prefix = Path("memory_bank/project_templates") if ROOT == TEMPLATE_ROOT else Path()
+        allowed_roots = ("docs",)
         allowed_root_docs = set(ROOT_DOCS)
         for raw in out.splitlines():
             rel = Path(raw)
-            try:
-                rel = rel.relative_to(template_prefix)
-            except ValueError:
-                continue
+            if template_prefix.parts:
+                try:
+                    rel = rel.relative_to(template_prefix)
+                except ValueError:
+                    continue
             if rel.suffix != ".md":
                 continue
             if rel.as_posix() in allowed_root_docs or rel.parts[:1] and rel.parts[0] in allowed_roots:
@@ -688,6 +690,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--template", action="store_true",
                         help="режим шаблона: плейсхолдеры {{...}} допустимы")
+    parser.add_argument("--init-template", action="store_true",
+                        help=argparse.SUPPRESS)
     parser.add_argument("--max-age", type=int, default=180,
                         help="порог протухания last_verified в днях")
     parser.add_argument("--fix", action="store_true",
@@ -698,7 +702,7 @@ def main() -> int:
     args = parser.parse_args()
 
     linter = Linter(
-        template_mode=args.template,
+        template_mode=(args.template and ROOT == TEMPLATE_ROOT) or args.init_template,
         max_age=args.max_age,
         fix=args.fix,
         changed_only=args.changed_only,

@@ -44,7 +44,6 @@ YAML содержит список файлов, исходные шаблоны
 ├── memory_bank/
 │   ├── sizes/           состав minimal, medium и maximum
 │   ├── stacks/          необязательные подсказки по стеку
-│   ├── agent_templates/ инструкции агенту по типам документов
 │   └── project_templates/ полный физический скелет memory bank
 ├── docs_scripts/        bootstrap, линтеры, setup и optional site tooling
 ├── .github/workflows/   optional GitHub CI
@@ -77,21 +76,22 @@ just docs-check-site       # optional: сайт, Markdown и Mermaid
 CHG-012-name/
 ├── plan.md
 ├── state.yaml
-├── tasks/          optional
-└── artifacts/      optional
+├── tasks/                  optional
+│   ├── todo/
+│   ├── in-progress/
+│   └── done/
+└── artifacts/              optional, только реальные файлы
 ```
 
-Статусы задач живут в `state.yaml`, а не в task-файлах. Worker обновляет свою задачу там,
-dispatcher читает тот же файл и переводит задачу в `accepted`, `rejected` или `closed`. `idle` в
-терминале не считается готовностью.
+Статус изменения и задачи задаёт их папка. Worker пишет фактический прогресс и доказательства в
+`state.yaml`, dispatcher добавляет туда замечания и закрывает их после повторной проверки.
 
 ## Что держит конструкцию
 
-**Не хранить то, что выводится.** Статус фазы считается из `state.yaml`, статус плана - из фаз,
-доска работ генерируется. Дублирующее поле разъезжается с источником.
+**Не хранить то, что выводится.** Статус задаёт файловая зона, а доска работ генерируется.
+Дублирующее поле разъезжается с источником.
 
-**Генерируемые блоки.** Таблица содержимого в каждом `index.md`, доска работ и таблицы фаз
-собираются через `just docs-fix`.
+**Генерируемые блоки.** Таблицы содержимого и доска работ собираются через `just docs-fix`.
 
 **Базовый слой без npm.** Core memory bank требует Python и `just`. Node/npm нужны только для
 optional site layer.

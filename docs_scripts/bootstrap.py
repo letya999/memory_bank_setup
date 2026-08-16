@@ -19,7 +19,6 @@ ROOT = Path(__file__).resolve().parent.parent
 MEMORY_BANK = ROOT / "memory_bank"
 SIZES = MEMORY_BANK / "sizes"
 STACKS = MEMORY_BANK / "stacks"
-AGENT_TEMPLATES = MEMORY_BANK / "agent_templates"
 PROJECT_TEMPLATES = MEMORY_BANK / "project_templates"
 ROOT_PROJECT_FILES = {"AGENTS.md", "CLAUDE.md", "README.md", "QUICKSTART.md", "SECURITY.md"}
 
@@ -28,7 +27,6 @@ ROOT_PROJECT_FILES = {"AGENTS.md", "CLAUDE.md", "README.md", "QUICKSTART.md", "S
 class ProfileFile:
     path: str
     template: str
-    agent_template: str | None
     required: bool
 
 
@@ -52,7 +50,6 @@ def load_profile(size: str) -> list[ProfileFile]:
             raise ValueError(f"{path}: file item должен быть отображением")
         file_path = str(item.get("path", "")).strip()
         template = str(item.get("template", file_path)).strip()
-        agent_template = item.get("agent_template")
         if not file_path:
             raise ValueError(f"{path}: file item без path")
         if file_path in seen:
@@ -61,7 +58,6 @@ def load_profile(size: str) -> list[ProfileFile]:
         result.append(ProfileFile(
             path=file_path,
             template=template,
-            agent_template=str(agent_template) if agent_template else None,
             required=bool(item.get("required", True)),
         ))
     return result
@@ -80,11 +76,6 @@ def target_path(rel: str) -> Path:
 
 def source_path(rel: str) -> Path:
     return inside(PROJECT_TEMPLATES, rel, "путь шаблона")
-
-
-def agent_path(rel: str) -> Path:
-    normalized = rel.removeprefix("docs_scripts/memory_bank/").removeprefix("memory_bank/")
-    return inside(MEMORY_BANK, normalized, "agent_template")
 
 
 def all_managed_files() -> set[str]:
@@ -117,8 +108,6 @@ def check_profiles() -> int:
                 target_path(item.path)
                 if not source_path(item.template).is_file():
                     errors.append(f"{path}: не найден шаблон {item.template}")
-                if item.agent_template and not agent_path(item.agent_template).is_file():
-                    errors.append(f"{path}: не найден agent_template {item.agent_template}")
             except ValueError as exc:
                 errors.append(f"{path}: {exc}")
 
@@ -144,7 +133,7 @@ def check_profiles() -> int:
         if not isinstance(data.get("alternatives", []), list):
             errors.append(f"{path}: alternatives должен быть списком")
 
-    for required in (SIZES, STACKS, AGENT_TEMPLATES, PROJECT_TEMPLATES):
+    for required in (SIZES, STACKS, PROJECT_TEMPLATES):
         if not required.is_dir():
             errors.append(f"нет папки {required.relative_to(ROOT)}")
 
@@ -182,6 +171,18 @@ def apply_size(size: str, dry_run: bool = False) -> int:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         print(f"{'заменено' if replace else 'создано'}: {item.path}")
+
+    mkdocs_config = ROOT / "docs_scripts" / "mkdocs.yml"
+    if not dry_run and mkdocs_config.is_file():
+        text = mkdocs_config.read_text(encoding="utf-8")
+        source_docs = "docs_dir: ../memory_bank/project_templates/docs"
+        if source_docs in text:
+            mkdocs_config.write_text(
+                text.replace(source_docs, "docs_dir: ../docs"),
+                encoding="utf-8",
+                newline="\n",
+            )
+            print("обновлено: docs_scripts/mkdocs.yml для целевого проекта")
 
     print()
     if dry_run:

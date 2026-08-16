@@ -4,26 +4,21 @@ description: "Полный текущий каркас memory bank: докуме
 files:
   - path: AGENTS.md
     template: AGENTS.md
-    agent_template: agent_templates/agents.md
     required: true
   - path: CLAUDE.md
     template: CLAUDE.md
-    agent_template: agent_templates/agents.md
     required: false
   - path: README.md
     template: README.md
-    agent_template: agent_templates/readme.md
     required: true
   - path: QUICKSTART.md
     template: QUICKSTART.md
-    agent_template: agent_templates/quickstart.md
     required: true
   - path: SECURITY.md
     template: SECURITY.md
     required: true
   - path: docs/index.md
     template: docs/index.md
-    agent_template: agent_templates/index.md
     required: true
   - path: docs/.pages
     template: docs/.pages
@@ -33,121 +28,96 @@ files:
     required: true
   - path: docs/product/vision.md
     template: docs/product/vision.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/product/scope.md
     template: docs/product/scope.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/product/user-flows.md
     template: docs/product/user-flows.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/architecture/index.md
     template: docs/architecture/index.md
     required: true
   - path: docs/architecture/overview.md
     template: docs/architecture/overview.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/architecture/principles.md
     template: docs/architecture/principles.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/architecture/domain-model.md
     template: docs/architecture/domain-model.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/engineering/index.md
     template: docs/engineering/index.md
     required: true
   - path: docs/engineering/quality-gates.md
     template: docs/engineering/quality-gates.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/engineering/tech-stack.md
     template: docs/engineering/tech-stack.md
-    agent_template: agent_templates/tech-stack.md
     required: true
   - path: docs/engineering/testing.md
     template: docs/engineering/testing.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/engineering/coding-rules.md
     template: docs/engineering/coding-rules.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/engineering/git-workflow.md
     template: docs/engineering/git-workflow.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/engineering/repository-structure.md
     template: docs/engineering/repository-structure.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/engineering/tech-debt-rules.md
     template: docs/engineering/tech-debt-rules.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/operations/index.md
     template: docs/operations/index.md
     required: true
   - path: docs/operations/ci-cd.md
     template: docs/operations/ci-cd.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/operations/configuration.md
     template: docs/operations/configuration.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/operations/infrastructure.md
     template: docs/operations/infrastructure.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/operations/observability.md
     template: docs/operations/observability.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/documentation/index.md
     template: docs/documentation/index.md
     required: true
   - path: docs/documentation/checks.md
     template: docs/documentation/checks.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/documentation/indexes.md
     template: docs/documentation/indexes.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/documentation/site.md
     template: docs/documentation/site.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/documentation/writing.md
     template: docs/documentation/writing.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/documentation/zones.md
     template: docs/documentation/zones.md
-    agent_template: agent_templates/current-doc.md
     required: true
   - path: docs/adr/index.md
     template: docs/adr/index.md
     required: true
   - path: docs/adr/template.md
     template: docs/adr/template.md
-    agent_template: agent_templates/adr.md
     required: true
   - path: docs/adr/ADR-0001-record-architecture-decisions.md
     template: docs/adr/ADR-0001-record-architecture-decisions.md
-    agent_template: agent_templates/adr.md
     required: false
   - path: specs/index.md
     template: specs/index.md
     required: true
-  - path: specs/TEMPLATE-SPEC.md
-    template: specs/TEMPLATE-SPEC.md
-    agent_template: agent_templates/spec.md
+  - path: specs/spec-template.md
+    template: specs/spec-template.md
     required: true
   - path: specs/active/index.md
     template: specs/active/index.md
@@ -157,7 +127,6 @@ files:
     required: true
   - path: .work/index.md
     template: .work/index.md
-    agent_template: agent_templates/work.md
     required: true
   - path: .work/todo/.gitkeep
     template: .work/todo/.gitkeep
@@ -168,30 +137,18 @@ files:
   - path: .work/done/.gitkeep
     template: .work/done/.gitkeep
     required: true
-  - path: .work/TEMPLATE-CHG/plan.md
-    template: .work/TEMPLATE-CHG/plan.md
-    agent_template: agent_templates/change-plan.md
+  - path: .work/change-template/plan.md
+    template: .work/change-template/plan.md
     required: true
-  - path: .work/TEMPLATE-CHG/state.yaml
-    template: .work/TEMPLATE-CHG/state.yaml
-    agent_template: agent_templates/change-state.md
+  - path: .work/change-template/state.yaml
+    template: .work/change-template/state.yaml
     required: true
-  - path: .work/TEMPLATE-CHG/tasks/T-01.md
-    template: .work/TEMPLATE-CHG/tasks/T-01.md
-    agent_template: agent_templates/task.md
-    required: false
-  - path: .work/TEMPLATE-CHG/tasks/T-02.md
-    template: .work/TEMPLATE-CHG/tasks/T-02.md
-    agent_template: agent_templates/task.md
-    required: false
-  - path: .work/TEMPLATE-CHG/artifacts/README.md
-    template: .work/TEMPLATE-CHG/artifacts/README.md
-    agent_template: agent_templates/assignment.md
+  - path: .work/task-template.md
+    template: .work/task-template.md
     required: false
   - path: .work/tech-debt/index.md
     template: .work/tech-debt/index.md
     required: true
-  - path: .work/tech-debt/TEMPLATE-DEBT.md
-    template: .work/tech-debt/TEMPLATE-DEBT.md
-    agent_template: agent_templates/tech-debt.md
+  - path: .work/tech-debt/debt-template.md
+    template: .work/tech-debt/debt-template.md
     required: true

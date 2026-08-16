@@ -7,8 +7,7 @@
 | ------------ | ------------- |
 | Полное дерево будущего проекта | [`project_templates/`](project_templates/README.md) |
 | Какие файлы входят в размер | [`sizes/`](sizes/) |
-| Как агент заполняет тип документа | [`agent_templates/`](agent_templates/) |
 | Какие есть варианты установки для стека | [`stacks/`](stacks/) |
 
-`project_templates/` является единственным источником содержимого файлов. `maximum.yaml`
+`project_templates/` является единственным источником файлов и инструкций агенту. `maximum.yaml`
 перечисляет всё его дерево, а `medium.yaml` и `minimal.yaml` выбирают меньшие подмножества.
