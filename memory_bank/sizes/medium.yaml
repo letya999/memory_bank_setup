@@ -1,0 +1,133 @@
+id: medium
+description: "Рабочий memory bank по умолчанию для проекта 1-4 человек с AI-агентами."
+
+files:
+  - path: AGENTS.md
+    template: AGENTS.md
+    required: true
+  - path: CLAUDE.md
+    template: CLAUDE.md
+    required: false
+  - path: README.md
+    template: README.md
+    required: true
+  - path: QUICKSTART.md
+    template: QUICKSTART.md
+    required: true
+  - path: SECURITY.md
+    template: SECURITY.md
+    required: true
+  - path: docs/index.md
+    template: docs/index.md
+    required: true
+  - path: docs/product/index.md
+    template: docs/product/index.md
+    required: true
+  - path: docs/product/vision.md
+    template: docs/product/vision.md
+    required: true
+  - path: docs/product/scope.md
+    template: docs/product/scope.md
+    required: true
+  - path: docs/product/user-flows.md
+    template: docs/product/user-flows.md
+    required: true
+  - path: docs/architecture/index.md
+    template: docs/architecture/index.md
+    required: true
+  - path: docs/architecture/overview.md
+    template: docs/architecture/overview.md
+    required: true
+  - path: docs/architecture/principles.md
+    template: docs/architecture/principles.md
+    required: true
+  - path: docs/architecture/domain-model.md
+    template: docs/architecture/domain-model.md
+    required: true
+  - path: docs/engineering/index.md
+    template: docs/engineering/index.md
+    required: true
+  - path: docs/engineering/quality-gates.md
+    template: docs/engineering/quality-gates.md
+    required: true
+  - path: docs/engineering/tech-stack.md
+    template: docs/engineering/tech-stack.md
+    required: true
+  - path: docs/engineering/testing.md
+    template: docs/engineering/testing.md
+    required: true
+  - path: docs/engineering/coding-rules.md
+    template: docs/engineering/coding-rules.md
+    required: true
+  - path: docs/engineering/git-workflow.md
+    template: docs/engineering/git-workflow.md
+    required: true
+  - path: docs/engineering/repository-structure.md
+    template: docs/engineering/repository-structure.md
+    required: true
+  - path: docs/operations/index.md
+    template: docs/operations/index.md
+    required: true
+  - path: docs/operations/ci-cd.md
+    template: docs/operations/ci-cd.md
+    required: true
+  - path: docs/operations/configuration.md
+    template: docs/operations/configuration.md
+    required: true
+  - path: docs/documentation/index.md
+    template: docs/documentation/index.md
+    required: true
+  - path: docs/documentation/checks.md
+    template: docs/documentation/checks.md
+    required: true
+  - path: docs/documentation/indexes.md
+    template: docs/documentation/indexes.md
+    required: true
+  - path: docs/documentation/zones.md
+    template: docs/documentation/zones.md
+    required: true
+  - path: docs/adr/index.md
+    template: docs/adr/index.md
+    required: true
+  - path: docs/adr/template.md
+    template: docs/adr/template.md
+    required: true
+  - path: specs/index.md
+    template: specs/index.md
+    required: true
+  - path: specs/spec-template.md
+    template: specs/spec-template.md
+    required: true
+  - path: specs/active/index.md
+    template: specs/active/index.md
+    required: true
+  - path: specs/archive/index.md
+    template: specs/archive/index.md
+    required: true
+  - path: .work/index.md
+    template: .work/index.md
+    required: true
+  - path: .work/todo/.gitkeep
+    template: .work/todo/.gitkeep
+    required: true
+  - path: .work/in-progress/.gitkeep
+    template: .work/in-progress/.gitkeep
+    required: true
+  - path: .work/done/.gitkeep
+    template: .work/done/.gitkeep
+    required: true
+  - path: .work/change-template/plan.md
+    template: .work/change-template/plan.md
+    required: true
+  - path: .work/change-template/state.yaml
+    template: .work/change-template/state.yaml
+    required: true
+  - path: .work/task-template.md
+    template: .work/task-template.md
+    required: false
+  - path: .work/tech-debt/index.md
+    template: .work/tech-debt/index.md
+    required: true
+  - path: .work/tech-debt/debt-template.md
+    template: .work/tech-debt/debt-template.md
+    required: true

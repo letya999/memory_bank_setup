@@ -1,0 +1,11 @@
+description: "Краткое текущее состояние изменения."
+last_updated: "{{ГГГГ-ММ-ДДTЧЧ:ММ:СС+ЧЧ:ММ}}"
+
+done: []
+current: []
+next: []
+evidence: []
+
+review:
+  open: []
+  resolved: []

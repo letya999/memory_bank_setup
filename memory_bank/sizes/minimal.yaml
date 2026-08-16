@@ -1,0 +1,35 @@
+id: minimal
+description: >
+  Минимальный memory bank: маршрутизация, цель продукта и обзор архитектуры.
+
+files:
+  - path: AGENTS.md
+    template: AGENTS.minimal.md
+    required: true
+  - path: CLAUDE.md
+    template: CLAUDE.md
+    required: false
+  - path: README.md
+    template: README.minimal.md
+    required: true
+  - path: QUICKSTART.md
+    template: QUICKSTART.md
+    required: true
+  - path: SECURITY.md
+    template: SECURITY.md
+    required: true
+  - path: docs/index.md
+    template: docs/index.md
+    required: true
+  - path: docs/product/index.md
+    template: docs/product/index.md
+    required: true
+  - path: docs/product/vision.md
+    template: docs/product/vision.md
+    required: true
+  - path: docs/architecture/index.md
+    template: docs/architecture/index.md
+    required: true
+  - path: docs/architecture/overview.md
+    template: docs/architecture/overview.md
+    required: true

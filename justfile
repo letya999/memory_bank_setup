@@ -1,79 +1,111 @@
-# Единая точка входа. Агент и человек запускают только эти команды, а не
-# инструменты напрямую: пути к конфигам и флаги живут здесь, а не в головах.
-#
-# Имя цели читается как действие: check- проверяет, fix- исправляет,
-# build- собирает, docs - про сайт документации.
+# Единая точка входа. Команды документации имеют префикс docs-*:
+# так их проще отличить от команд самого проекта после развёртывания шаблона.
 
 scripts := "docs_scripts"
 
-# Инструменты читают файлы в UTF-8 независимо от локали системы. Без этого
-# yamllint на Windows открывает файлы в cp1251 и падает на первой же кириллице.
 export PYTHONUTF8 := "1"
 
-# Список команд
 default:
     @just --list --unsorted
 
-# Поставить зависимости
-setup:
-    python -m pip install -r {{scripts}}/requirements.txt
+# Совместимость со старой инструкцией: базовая установка документации.
+setup: docs-setup-core
 
-# Поставить git-хуки, вызывающие те же цели
-hooks:
-    @echo "just pre-commit" > .git/hooks/pre-commit
-    @echo "just pre-push" > .git/hooks/pre-push
-    @chmod +x .git/hooks/pre-commit .git/hooks/pre-push
-    @echo "хуки установлены"
+# Поставить базовые Python-зависимости документации в .venv.
+docs-setup-core:
+    python {{scripts}}/setup_env.py --profile core
 
-# Быстрый набор для коммита: секунды
-pre-commit: check-docs check-work check-markdown
+# Поставить зависимости сайта документации. Node/npm нужен только здесь.
+docs-setup-site:
+    python {{scripts}}/setup_env.py --profile site
 
-# Набор для push: до минуты
-pre-push: check
+# Совместимость со старой инструкцией: установить git-хуки.
+hooks: docs-hooks-install
 
-# Всё, что гоняет раннер
-check: check-docs check-work check-markdown check-yaml build-docs
+# Поставить переносимые git-хуки через core.hooksPath.
+docs-hooks-install:
+    python {{scripts}}/install_hooks.py
 
-# То же, что гоняет раннер при слиянии. В шаблоне совпадает с check, а в
-# проекте сюда добавляются тесты, типы и сборка кода.
-ci: check
+# Быстрый набор для коммита: только изменённые Markdown-файлы и YAML-профили.
+pre-commit: docs-check-changed
 
-# Структура документации: frontmatter, ссылки, индексы, свежесть, язык
-check-docs:
-    python {{scripts}}/docs_lint.py --template
+# Набор для push: весь базовый memory bank, без сайта и Mermaid-регресса.
+pre-push: docs-check
 
-# Папки изменений и реестр техдолга в .work
-check-work:
-    python {{scripts}}/work_lint.py
+# Проектный агрегатор. В целевом проекте сюда добавляют test/build/security.
+check: docs-check
 
-# Разметка markdown. Через npx, чтобы не требовать глобальной установки.
-check-markdown:
-    npx --yes markdownlint-cli2 --config {{scripts}}/.markdownlint-cli2.jsonc "**/*.md"
+# То же, что гоняет раннер в шаблоне.
+ci: docs-check
 
-# Стиль YAML
-check-yaml:
-    python -m yamllint -c {{scripts}}/.yamllint.yml .
+# Проверить YAML-профили размеров, шаблоны и подсказки стеков.
+docs-check-sizes:
+    python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --check-profiles
 
-# Полный разбор диаграмм mermaid, требует @mermaid-js/mermaid-cli
-check-mermaid:
-    python {{scripts}}/mermaid_check.py
+# Структура документации: frontmatter, ссылки, индексы, свежесть, язык.
+docs-check-docs:
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --template
 
-# Пересобрать индексы, таблицы фаз и доску работ.
-# Работы идут первыми: доска ссылается на папки изменений, и после удаления
-# папки проверка ссылок упала бы на устаревшей доске, которую сама же чинит.
-fix:
-    python {{scripts}}/work_lint.py --fix
-    python {{scripts}}/docs_lint.py --template --fix
+# Папки изменений, локальный state.yaml и реестр техдолга в .work.
+docs-check-work:
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py
 
-# Локальный просмотр сайта документации
-docs:
-    python -m mkdocs serve -f {{scripts}}/mkdocs.yml
+# Структура спецификаций и их индексы.
+docs-check-specs:
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py
 
-# Сборка сайта, каталог назначения задан в mkdocs.yml
-build-docs:
-    python -m mkdocs build --strict -f {{scripts}}/mkdocs.yml
+# Unit-тесты самих валидаторов документации.
+docs-check-tests:
+    python {{scripts}}/run_tool.py --module unittest discover -s {{scripts}}/tests
 
-# Развернуть шаблон в рабочие файлы проекта
+# Стиль YAML.
+docs-check-yaml:
+    python {{scripts}}/run_tool.py --module yamllint -c {{scripts}}/.yamllint.yml .
+
+# Базовый check без Node/npm и без сборки сайта.
+docs-check: docs-check-sizes docs-check-docs docs-check-specs docs-check-work docs-check-tests docs-check-yaml
+
+# Быстрый staged-only check для pre-commit.
+docs-check-changed:
+    python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --check-profiles
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --template --changed-only
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py
+
+# Пересобрать индексы документации, спецификаций и доску работ.
+fix: docs-fix
+
+docs-fix:
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --template --fix
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py --fix
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
+
+# Развернуть шаблон выбранного размера.
 init:
-    python {{scripts}}/bootstrap.py
-    @just fix
+    @echo "just init устарел; используй: just docs-init medium"
+    just docs-init medium
+
+docs-init size="medium":
+    python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --size {{size}}
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --init-template --fix
+    python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py --fix
+    python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
+
+# Диагностика окружения документации.
+docs-doctor:
+    python {{scripts}}/doctor.py
+
+# Optional site layer: требует docs-setup-site.
+docs-serve:
+    python {{scripts}}/run_tool.py --module mkdocs serve -f {{scripts}}/mkdocs.yml
+
+docs-build:
+    python {{scripts}}/run_tool.py --module mkdocs build --strict -f {{scripts}}/mkdocs.yml
+
+docs-check-markdown:
+    python {{scripts}}/run_tool.py {{scripts}}/run_markdownlint.py
+
+docs-check-mermaid:
+    python {{scripts}}/run_tool.py {{scripts}}/mermaid_check.py
+
+docs-check-site: docs-check-markdown docs-build docs-check-mermaid
