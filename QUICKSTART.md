@@ -7,7 +7,8 @@
 ```bash
 git clone https://github.com/{{OWNER}}/memory-bank-template my-project
 cd my-project
-rm -rf .git && git init
+python -c "import shutil; shutil.rmtree('.git', ignore_errors=True)"
+git init
 ```
 
 Либо кнопкой создания репозитория из шаблона на GitHub.
@@ -53,11 +54,10 @@ memory_bank/sizes/maximum.yaml
 Начинай с `AGENTS.md`: команды, жёсткие правила и карта документов.
 
 ```bash
-grep -rl '{{' --include='*.md' .
+python -c "from pathlib import Path; print('\n'.join(str(p) for p in Path('.').rglob('*.md') if '{{' in p.read_text(encoding='utf-8')))"
 ```
 
-На Windows без `grep` можно использовать поиск редактора. Пока хоть один плейсхолдер остался,
-развёрнутый проект не считается готовым.
+Пока хоть один плейсхолдер остался, развёрнутый проект не считается готовым.
 
 Удали то, чего у проекта нет. Пустая заглушка хуже отсутствующего файла: тратит контекст и ни на
 что не отвечает.

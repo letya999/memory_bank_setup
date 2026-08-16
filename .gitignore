@@ -19,7 +19,7 @@ build/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.serena/cache/
+.serena/
 
 # Редакторы и ОС
 .DS_Store

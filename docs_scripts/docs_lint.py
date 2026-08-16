@@ -25,6 +25,15 @@ import yaml
 from dataclasses import dataclass
 from pathlib import Path
 
+from docs_scripts.index_lint import IndexMixin, TABLE_END as TABLE_END, TABLE_START as TABLE_START
+from docs_scripts.links_lint import LinksMixin
+from docs_scripts.markdown_utils import (
+    FRONTMATTER_RE,
+    PLACEHOLDER_RE,
+    iter_fences,
+    iter_lines_outside_fences,
+)
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE_ROOT = REPO_ROOT / "memory_bank" / "project_templates"
 ROOT = REPO_ROOT if (REPO_ROOT / "docs").is_dir() else TEMPLATE_ROOT
@@ -47,8 +56,6 @@ ROOT_DOCS = [
 REQUIRED_FRONTMATTER = {"description", "last_verified"}
 
 # Индекс обязателен, если документов в папке больше этого числа или есть вложенные папки.
-INDEX_THRESHOLD = 4
-
 MAX_DESCRIPTION_LEN = 200
 
 MERMAID_TYPES = {
@@ -58,15 +65,7 @@ MERMAID_TYPES = {
     "C4Component", "C4Dynamic", "sankey-beta", "block-beta", "xychart-beta",
 }
 
-FRONTMATTER_RE = re.compile(r"\A---\n(.*?)\n---\n", re.S)
-LINK_RE = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+?)(?:\s+\"[^\"]*\")?\)")
-FENCE_RE = re.compile(r"^([ \t]*)(`{3,}|~{3,})[ \t]*([^\s`]*)[ \t]*$")
-PLACEHOLDER_RE = re.compile(r"\{\{[^}]*\}\}")
 CHECKBOX_RE = re.compile(r"^\s*[-*]\s+\[[ xX]\]\s")
-
-# Таблица детей в index.md собирается автоматически между этими маркерами.
-TABLE_START = "<!-- СОДЕРЖИМОЕ: генерируется через just fix, руками не править -->"
-TABLE_END = "<!-- КОНЕЦ СОДЕРЖИМОГО -->"
 
 # Документация ведётся на русском. Считаются слова, а не буквы: имя собственное
 # вроде Conventional Commits перевешивает короткую фразу по буквам, но остаётся
@@ -79,7 +78,6 @@ MD_LINK_RE = re.compile(r"\[[^\]\n]*\]\([^)]*\)")
 CYRILLIC_WORD_RE = re.compile(r"[а-яёА-ЯЁ]{2,}")
 LATIN_WORD_RE = re.compile(r"[a-zA-Z]{2,}")
 
-
 @dataclass
 class Issue:
     level: str  # error | warning
@@ -89,13 +87,24 @@ class Issue:
     message: str
 
 
-class Linter:
-    def __init__(self, template_mode: bool, max_age: int, fix: bool = False,
-                 changed_only: bool = False) -> None:
+class Linter(LinksMixin, IndexMixin):
+    def __init__(
+        self,
+        template_mode: bool,
+        max_age: int,
+        fix: bool = False,
+        changed_only: bool = False,
+        root: Path | None = None,
+        current_date: dt.date | None = None,
+    ) -> None:
         self.template_mode = template_mode
         self.max_age = max_age
         self.fix = fix
         self.changed_only = changed_only
+        self.root = root or ROOT
+        self.current_date = current_date or dt.datetime.now(dt.UTC).date()
+        self.repo_root = REPO_ROOT
+        self.doc_roots = DOC_ROOTS
         self.issues: list[Issue] = []
         self.descriptions: dict[Path, str] = {}
 
@@ -113,11 +122,11 @@ class Linter:
 
         files: list[Path] = []
         for name in ROOT_DOCS:
-            p = ROOT / name
+            p = self.root / name
             if p.exists():
                 files.append(p)
         for root in DOC_ROOTS:
-            base = ROOT / root
+            base = self.root / root
             if base.exists():
                 files.extend(sorted(base.rglob("*.md")))
         return files
@@ -133,7 +142,7 @@ class Linter:
         except (OSError, subprocess.CalledProcessError):
             return []
         files: list[Path] = []
-        template_prefix = Path("memory_bank/project_templates") if ROOT == TEMPLATE_ROOT else Path()
+        template_prefix = Path("memory_bank/project_templates") if self.root == TEMPLATE_ROOT else Path()
         allowed_roots = ("docs",)
         allowed_root_docs = set(ROOT_DOCS)
         for raw in out.splitlines():
@@ -146,7 +155,7 @@ class Linter:
             if rel.suffix != ".md":
                 continue
             if rel.as_posix() in allowed_root_docs or rel.parts[:1] and rel.parts[0] in allowed_roots:
-                path = ROOT / rel
+                path = self.root / rel
                 if path.exists():
                     files.append(path)
         return sorted(set(files))
@@ -157,9 +166,9 @@ class Linter:
         Файл работы в .work/ живёт неделю и удаляется: описывать его для индекса
         незачем. Индексы этих папок - другое дело, они долгоживущие.
         """
-        if path.parent == ROOT:
+        if path.parent == self.root:
             return False
-        rel = path.relative_to(ROOT)
+        rel = path.relative_to(self.root)
         if rel.parts[0] in STRUCTURE_EXEMPT:
             return path.name == "index.md" and len(rel.parts) == 2
         return rel.parts[0] in ("docs", "specs") or path.name in ("index.md", "README.md")
@@ -184,6 +193,7 @@ class Linter:
         for path in files:
             text = path.read_text(encoding="utf-8")
             self.check_links(path, text)
+            self.check_backticked_documents(path, text)
             self.check_index_annotations(path, text)
             self.check_mermaid(path, text)
             self.check_state_leak(path, text)
@@ -259,106 +269,13 @@ class Linter:
         except ValueError:
             self.error(path, 3, "FR002", f"last_verified не является датой ГГГГ-ММ-ДД: {value}")
             return
-        age = (dt.date.today() - verified).days
+        age = (self.current_date - verified).days
         if age < 0:
             self.error(path, 3, "FR003", f"last_verified в будущем: {value}")
         elif age > self.max_age:
             self.warn(
                 path, 3, "FR004",
                 f"не проверялся {age} дней, порог {self.max_age}. Сверь с кодом и обнови дату",
-            )
-
-    def check_links(self, path: Path, text: str) -> None:
-        for line_no, line in iter_lines_outside_fences(text):
-            for match in LINK_RE.finditer(line):
-                target = match.group(2)
-                if target.startswith(("http://", "https://", "mailto:", "#")):
-                    continue
-                if PLACEHOLDER_RE.search(target) or "*" in target:
-                    continue
-
-                anchor = ""
-                if "#" in target:
-                    target, anchor = target.split("#", 1)
-                if not target:
-                    continue
-
-                resolved = self.resolve_link(path, target)
-                if not resolved.exists():
-                    self.error(
-                        path, line_no, "LN001",
-                        f"ссылка ведёт в никуда: {match.group(2)}",
-                    )
-                    continue
-
-                if anchor and resolved.suffix == ".md":
-                    self.check_anchor(path, line_no, resolved, anchor, match.group(2))
-
-    def check_index_annotations(self, path: Path, text: str) -> None:
-        """Ссылка на документ, поданная пунктом списка, обязана быть аннотирована.
-
-        Правило действует во всех документах, а не только в индексах: список ссылок -
-        это меню, и агент выбирает по нему, что открыть. Ссылки внутри связного текста
-        и в таблицах не проверяются: там смысл задаёт окружающая фраза или колонка.
-        """
-        for line_no, item in iter_list_items(text):
-            match = LINK_RE.search(item)
-            if not match:
-                continue
-            target = match.group(2).split("#")[0]
-            if target.startswith(("http://", "https://", "mailto:")) or not target:
-                continue
-            if PLACEHOLDER_RE.search(target) or "*" in target:
-                continue
-            resolved = self.resolve_link(path, target)
-            if not resolved.exists() or resolved.suffix != ".md":
-                continue
-            self.check_annotation(path, line_no, item, match, resolved)
-
-    @staticmethod
-    def resolve_link(path: Path, target: str) -> Path:
-        """Разрешить ссылку так, как она будет выглядеть после развёртывания.
-
-        В project_templates лежит только memory bank, а `docs_scripts/` и другие
-        инфраструктурные файлы уже находятся в корне целевого репозитория.
-        """
-        resolved = (path.parent / target).resolve()
-        if resolved.exists() or not resolved.is_relative_to(ROOT):
-            return resolved
-        deployed_rel = resolved.relative_to(ROOT)
-        repo_target = REPO_ROOT / deployed_rel
-        return repo_target if repo_target.exists() else resolved
-
-    def check_anchor(self, path: Path, line_no: int, target: Path, anchor: str, raw: str) -> None:
-        text = target.read_text(encoding="utf-8")
-        slugs = {slugify(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+)$", text, re.M)}
-        if anchor.lower() not in slugs:
-            self.warn(path, line_no, "LN002", f"якорь не найден в целевом файле: {raw}")
-
-    def check_annotation(self, path: Path, line_no: int, item: str,
-                         match: re.Match[str], target: Path) -> None:
-        """Ссылка сопровождается описанием того, что внутри и когда это читать."""
-        tail = item[match.end():]
-        if not tail.startswith(":"):
-            self.error(
-                path, line_no, "AN001",
-                f"ссылка в индексе без аннотации: {match.group(2)}. "
-                f"Формат: `[путь](относительный): описание. Читать когда ...`",
-            )
-            return
-
-        annotation = tail[1:].strip()
-        if len(annotation) < 10:
-            self.error(path, line_no, "AN002", f"аннотация слишком короткая: {annotation!r}")
-            return
-
-        expected = self.descriptions.get(target)
-        if expected and not annotations_agree(annotation, expected):
-            self.warn(
-                path, line_no, "AN003",
-                f"аннотация разошлась с description целевого файла.\n"
-                f"    в индексе: {annotation[:80]}\n"
-                f"    в файле:   {expected[:80]}",
             )
 
     def check_language(self, path: Path, text: str) -> None:
@@ -392,127 +309,11 @@ class Linter:
                     "латиница остаётся только в путях, командах и идентификаторах",
                 )
 
-    # -- генерация таблиц содержимого ------------------------------------
-
-    def index_rows(self, index: Path) -> list[str]:
-        """Строки таблицы детей: имя, описание и дата сверки из их frontmatter."""
-        rows = []
-        children: list[tuple[str, Path]] = []
-        for sub in sorted(d for d in index.parent.iterdir() if d.is_dir()):
-            child_index = sub / "index.md"
-            if child_index.exists():
-                children.append((f"{sub.name}/", child_index))
-        for doc in sorted(index.parent.glob("*.md")):
-            if doc.name != "index.md":
-                children.append((doc.name, doc))
-
-        for label, target in children:
-            meta = read_frontmatter(target)
-            rel = target.relative_to(index.parent).as_posix()
-            rows.append(
-                f"| [{label}]({rel}) | {meta.get('description', '')} | "
-                f"{meta.get('last_verified', '')} |"
-            )
-        return rows
-
-    def render_table(self, index: Path) -> str:
-        rows = self.index_rows(index) or ["| - | пока пусто | - |"]
-        return "\n".join([
-            TABLE_START, "",
-            "| Документ | О чём | Сверено |",
-            "| -------- | ----- | ------- |",
-            *rows, "",
-            TABLE_END,
-        ])
-
-    def sync_index_tables(self) -> None:
-        """Таблица содержимого собирается из frontmatter детей, а не пишется руками.
-
-        Рукописный перечень расходится с папкой на первом же добавленном файле, и
-        дальше индекс уверенно врёт о том, что внутри.
-        """
-        for root in DOC_ROOTS:
-            # .work ведёт свою доску вместо перечня документов: там папки работ,
-            # а не документы, и их состояние собирает work_lint.
-            if root in STRUCTURE_EXEMPT:
-                continue
-            base = ROOT / root
-            if not base.exists():
-                continue
-            for index in [base / "index.md", *base.rglob("index.md")]:
-                if not index.exists():
-                    continue
-                text = index.read_text(encoding="utf-8")
-                start, end = text.find(TABLE_START), text.find(TABLE_END)
-                if start == -1 or end < start:
-                    self.error(index, 1, "IX004", "в индексе нет маркеров таблицы содержимого")
-                    continue
-                end += len(TABLE_END)
-                fresh = self.render_table(index)
-                if text[start:end].strip() == fresh.strip():
-                    continue
-                if self.fix:
-                    index.write_text(text[:start] + fresh + text[end:], encoding="utf-8", newline="\n")
-                else:
-                    self.error(
-                        index, 1, "IX005",
-                        "таблица содержимого разошлась с папкой. Запусти just docs-fix",
-                    )
-
-    def check_index_form(self, path: Path, text: str) -> None:
-        """Индекс состоит из frontmatter, заголовка и генерируемой таблицы.
-
-        Правила ведения зоны в индексе не живут: для них есть отдельный раздел.
-        Индекс, обросший правилами, перестают открывать ради оглавления, а
-        правила в нём разъезжаются с теми, что лежат в своём месте.
-        """
-        if path.name != "index.md":
-            return
-        m = FRONTMATTER_RE.match(text)
-        body = text[m.end():] if m else text
-        start = body.find(TABLE_START)
-        if start == -1:
-            return
-        head = body[:start]
-        extra = [
-            line for line in head.split(chr(10))
-            if line.strip() and not line.lstrip().startswith("#")
-        ]
-        if extra:
-            self.error(
-                path, 1, "IX006",
-                f"в индексе есть текст помимо заголовка и таблицы: {extra[0][:60]}. "
-                f"Правила зоны живут в docs/documentation, а не здесь",
-            )
-
-    def check_indexes(self) -> None:
-        for root in DOC_ROOTS:
-            if root in STRUCTURE_EXEMPT:
-                continue
-            base = ROOT / root
-            if not base.exists():
-                continue
-            for directory in [base, *[d for d in base.rglob("*") if d.is_dir()]]:
-                docs = [p for p in directory.glob("*.md") if p.name != "index.md"]
-                subdirs = [d for d in directory.iterdir() if d.is_dir()]
-                index = directory / "index.md"
-                if index.exists():
-                    continue
-                if len(docs) > INDEX_THRESHOLD or subdirs:
-                    reason = (
-                        f"{len(docs)} документов" if len(docs) > INDEX_THRESHOLD
-                        else f"{len(subdirs)} вложенных папок"
-                    )
-                    self.error(
-                        directory / "index.md", 1, "IX001",
-                        f"нет index.md, хотя в папке {reason}",
-                    )
-
     def check_mermaid(self, path: Path, text: str) -> None:
         for line_no, info, body in iter_fences(text):
             if info != "mermaid":
                 continue
-            content = [l for l in body if l.strip() and not l.strip().startswith("%%")]
+            content = [line for line in body if line.strip() and not line.strip().startswith("%%")]
             if not content:
                 self.error(path, line_no, "MM001", "пустой блок mermaid")
                 continue
@@ -523,14 +324,14 @@ class Linter:
                     path, line_no, "MM002",
                     f"неизвестный тип диаграммы: {kind!r}. Блок не отрендерится",
                 )
-            unbalanced = sum(l.count("[") - l.count("]") for l in content)
+            unbalanced = sum(line.count("[") - line.count("]") for line in content)
             if unbalanced:
                 self.warn(path, line_no, "MM003", "несбалансированные скобки в блоке mermaid")
 
     def check_state_leak(self, path: Path, text: str) -> None:
         """Чек-листы прогресса не должны лежать в docs/."""
         try:
-            rel = path.relative_to(ROOT)
+            rel = path.relative_to(self.root)
         except ValueError:
             return
         if rel.parts[0] != "docs":
@@ -559,7 +360,7 @@ class Linter:
         warnings = [i for i in self.issues if i.level == "warning"]
 
         for issue in sorted(self.issues, key=lambda i: (str(i.path), i.line)):
-            rel = issue.path.relative_to(ROOT) if issue.path.is_relative_to(ROOT) else issue.path
+            rel = issue.path.relative_to(self.root) if issue.path.is_relative_to(self.root) else issue.path
             mark = "ОШИБКА " if issue.level == "error" else "warning"
             print(f"{mark} {rel}:{issue.line} [{issue.code}] {issue.message}")
 
@@ -570,115 +371,11 @@ class Linter:
     def report_github(self) -> int:
         errors = [i for i in self.issues if i.level == "error"]
         for issue in self.issues:
-            rel = issue.path.relative_to(ROOT) if issue.path.is_relative_to(ROOT) else issue.path
+            rel = issue.path.relative_to(self.root) if issue.path.is_relative_to(self.root) else issue.path
             kind = "error" if issue.level == "error" else "warning"
             message = issue.message.replace("\n", "%0A")
             print(f"::{kind} file={rel},line={issue.line},title={issue.code}::{message}")
         return 1 if errors else 0
-
-
-# -- вспомогательное -----------------------------------------------------
-
-
-def iter_fences(text: str):
-    """Отдаёт (номер строки, язык, строки тела) для каждого блока кода."""
-    lines = text.split("\n")
-    i = 0
-    while i < len(lines):
-        m = FENCE_RE.match(lines[i])
-        if m:
-            fence = m.group(2)
-            info = m.group(3)
-            start = i + 1
-            body: list[str] = []
-            i += 1
-            while i < len(lines):
-                closing = FENCE_RE.match(lines[i])
-                if closing and closing.group(2)[0] == fence[0] and len(closing.group(2)) >= len(fence) and not closing.group(3):
-                    break
-                body.append(lines[i])
-                i += 1
-            yield start, info, body
-        i += 1
-
-
-def iter_lines_outside_fences(text: str):
-    """Отдаёт (номер строки, строка) только вне блоков кода."""
-    inside = None
-    for line_no, line in enumerate(text.split("\n"), start=1):
-        m = FENCE_RE.match(line)
-        if m:
-            marker = m.group(2)
-            if inside is None:
-                inside = marker
-            elif marker[0] == inside[0] and len(marker) >= len(inside) and not m.group(3):
-                inside = None
-            continue
-        if inside is None:
-            yield line_no, line
-
-
-def iter_list_items(text: str):
-    """Отдаёт (номер первой строки, текст пункта) для пунктов списка.
-
-    Строки продолжения склеиваются: аннотация обычно не помещается в одну строку,
-    и без склейки проверка видела бы только её начало.
-    """
-    item_start = re.compile(r"^\s*[-*+]\s+")
-    lines = list(iter_lines_outside_fences(text))
-    i = 0
-    while i < len(lines):
-        line_no, line = lines[i]
-        if item_start.match(line):
-            parts = [line]
-            j = i + 1
-            while j < len(lines):
-                nxt_no, nxt = lines[j]
-                if nxt_no != lines[j - 1][0] + 1:
-                    break
-                if not nxt.strip() or item_start.match(nxt) or not nxt.startswith((" ", "	")):
-                    break
-                parts.append(nxt.strip())
-                j += 1
-            yield line_no, " ".join(parts)
-            i = j
-        else:
-            i += 1
-
-
-def read_frontmatter(path: Path) -> dict:
-    """Возвращает поля frontmatter, разобранные YAML-парсером."""
-    m = FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-    if not m:
-        return {}
-    try:
-        fields = yaml.safe_load(m.group(1))
-    except yaml.YAMLError:
-        return {}
-    return fields if isinstance(fields, dict) else {}
-
-
-def slugify(heading: str) -> str:
-    text = re.sub(r"[`*_]", "", heading).strip().lower()
-    text = re.sub(r"[^\w\s-]", "", text, flags=re.UNICODE)
-    return re.sub(r"[\s]+", "-", text)
-
-
-def normalize(text: str) -> set[str]:
-    words = re.findall(r"\w+", text.lower(), flags=re.UNICODE)
-    return {w for w in words if len(w) > 3}
-
-
-def annotations_agree(annotation: str, description: str) -> bool:
-    """Аннотация в индексе должна пересекаться по смыслу с description файла.
-
-    Точное совпадение не требуется: в индексе к описанию добавляют «Читать когда ...».
-    Проверяем, что значимые слова описания в аннотации присутствуют.
-    """
-    a, d = normalize(annotation), normalize(description)
-    if not d:
-        return True
-    return len(a & d) / len(d) >= 0.4
 
 
 def main() -> int:

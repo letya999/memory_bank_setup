@@ -21,9 +21,9 @@ DEBT = WORK / "tech-debt"
 FRONT_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 CHANGE_RE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
 DEBT_RE = re.compile(r"^DEBT-\d{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
-BOARD_START = "<!-- ДОСКА: генерируется через just fix, руками не править -->"
+BOARD_START = "<!-- ДОСКА: генерируется через just docs-fix, руками не править -->"
 BOARD_END = "<!-- КОНЕЦ ДОСКИ -->"
-DEBT_START = "<!-- СОДЕРЖИМОЕ: генерируется через just fix, руками не править -->"
+DEBT_START = "<!-- СОДЕРЖИМОЕ: генерируется через just docs-fix, руками не править -->"
 DEBT_END = "<!-- КОНЕЦ СОДЕРЖИМОГО -->"
 
 
@@ -46,8 +46,11 @@ class Change:
 
 
 class WorkLinter:
-    def __init__(self, fix: bool) -> None:
+    def __init__(self, fix: bool, root: Path | None = None) -> None:
         self.fix = fix
+        self.root = root or ROOT
+        self.work = self.root / ".work"
+        self.debt = self.work / "tech-debt"
         self.issues: list[Issue] = []
         self.changes: list[Change] = []
 
@@ -56,7 +59,7 @@ class WorkLinter:
 
     def run(self) -> None:
         for zone in ZONES:
-            base = WORK / zone
+            base = self.work / zone
             if not base.is_dir():
                 self.error(base, "WK01", f"нет рабочей зоны {zone}")
                 continue
@@ -202,10 +205,10 @@ class WorkLinter:
                 self.error(child, "WK30", "README-заглушка в artifacts не нужна")
 
     def check_debt(self) -> None:
-        if not DEBT.exists():
+        if not self.debt.exists():
             return
         rows: list[str] = []
-        for file in sorted(DEBT.glob("*.md")):
+        for file in sorted(self.debt.glob("*.md")):
             if file.name in ("index.md", "debt-template.md"):
                 continue
             if not DEBT_RE.match(file.name):
@@ -218,7 +221,7 @@ class WorkLinter:
             title = re.search(r"^#\s+(.+)$", text, re.M)
             rows.append(f"| [{file.stem}]({file.name}) | {title.group(1) if title else file.stem} |")
         self.sync_block(
-            DEBT / "index.md", DEBT_START, DEBT_END,
+            self.debt / "index.md", DEBT_START, DEBT_END,
             ["| Запись | О чём |", "| ------ | ----- |", *(rows or ["| - | записей нет |"])],
             "WK80",
         )
@@ -227,7 +230,7 @@ class WorkLinter:
         order = {"in-progress": 0, "todo": 1, "done": 2}
         rows = []
         for change in sorted(self.changes, key=lambda c: (order[c.zone], c.path.name)):
-            link = change.path.relative_to(WORK).as_posix()
+            link = change.path.relative_to(self.work).as_posix()
             progress = f"{change.task_done}/{change.task_total}" if change.task_total else "-"
             rows.append(
                 f"| [{change.path.name}]({link}/plan.md) | {change.description} | {change.zone} | "
@@ -240,7 +243,7 @@ class WorkLinter:
         ]
 
     def sync_board(self) -> None:
-        self.sync_block(WORK / "index.md", BOARD_START, BOARD_END, self.render_board(), "WK70")
+        self.sync_block(self.work / "index.md", BOARD_START, BOARD_END, self.render_board(), "WK70")
 
     def sync_block(self, path: Path, start: str, end: str, lines: list[str], code: str) -> None:
         if not path.is_file():
@@ -261,7 +264,7 @@ class WorkLinter:
 
     def report(self, fmt: str) -> int:
         for issue in sorted(self.issues, key=lambda x: (str(x.path), x.code)):
-            rel = issue.path.relative_to(ROOT) if issue.path.is_relative_to(ROOT) else issue.path
+            rel = issue.path.relative_to(self.root) if issue.path.is_relative_to(self.root) else issue.path
             if fmt == "github":
                 print(f"::error file={rel},title={issue.code}::{issue.message}")
             else:

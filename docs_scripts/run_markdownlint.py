@@ -27,6 +27,7 @@ def main() -> int:
         "**/*.md",
         "!**/node_modules/**",
         "!.site/**",
+        "!.serena/**",
         "!.venv/**",
     ], cwd=ROOT)
 

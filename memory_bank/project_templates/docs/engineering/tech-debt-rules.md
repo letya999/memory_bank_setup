@@ -58,8 +58,8 @@ last_verified: "{{ГГГГ-ММ-ДД}}"
 ## 5. Обязательные поводы завести запись
 
 - Отключена или ослаблена проверка из
-  [docs/engineering/quality-gates.md](quality-gates.md): реестр проверок, где что гоняется и с
-  каким порогом.
+  [docs/engineering/quality-gates.md](quality-gates.md): реестр обязательных проверок сервисов,
+  их команд и порогов.
 - Принято решение обойти правило из
   [docs/architecture/principles.md](../architecture/principles.md): архитектурные правила
   проекта, границы и зависимости, без записи в `docs/adr/`.

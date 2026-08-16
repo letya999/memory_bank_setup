@@ -44,7 +44,7 @@ docs-check-sizes:
 
 # Структура документации: frontmatter, ссылки, индексы, свежесть, язык.
 docs-check-docs:
-    python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --template
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --template
 
 # Папки изменений, локальный state.yaml и реестр техдолга в .work.
 docs-check-work:
@@ -54,17 +54,21 @@ docs-check-work:
 docs-check-specs:
     python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py
 
+# Unit-тесты самих валидаторов документации.
+docs-check-tests:
+    python {{scripts}}/run_tool.py --module unittest discover -s {{scripts}}/tests
+
 # Стиль YAML.
 docs-check-yaml:
     python {{scripts}}/run_tool.py --module yamllint -c {{scripts}}/.yamllint.yml .
 
 # Базовый check без Node/npm и без сборки сайта.
-docs-check: docs-check-sizes docs-check-docs docs-check-specs docs-check-work docs-check-yaml
+docs-check: docs-check-sizes docs-check-docs docs-check-specs docs-check-work docs-check-tests docs-check-yaml
 
 # Быстрый staged-only check для pre-commit.
 docs-check-changed:
     python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --check-profiles
-    python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --template --changed-only
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --template --changed-only
     python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py
     python {{scripts}}/run_tool.py {{scripts}}/work_lint.py
 
@@ -72,7 +76,7 @@ docs-check-changed:
 fix: docs-fix
 
 docs-fix:
-    python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --template --fix
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --template --fix
     python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py --fix
     python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
 
@@ -83,7 +87,7 @@ init:
 
 docs-init size="medium":
     python {{scripts}}/run_tool.py {{scripts}}/bootstrap.py --size {{size}}
-    python {{scripts}}/run_tool.py {{scripts}}/docs_lint.py --init-template --fix
+    python {{scripts}}/run_tool.py --module docs_scripts.docs_lint --init-template --fix
     python {{scripts}}/run_tool.py {{scripts}}/specs_lint.py --fix
     python {{scripts}}/run_tool.py {{scripts}}/work_lint.py --fix
 

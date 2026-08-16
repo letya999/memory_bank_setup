@@ -111,16 +111,14 @@ def check_profiles() -> int:
             except ValueError as exc:
                 errors.append(f"{path}: {exc}")
 
-    maximum = {item.template for item in profiles.get("maximum", [])}
-    if PROJECT_TEMPLATES.exists() and maximum:
+    referenced = {item.template for files in profiles.values() for item in files}
+    if PROJECT_TEMPLATES.exists() and referenced:
         actual = {
             path.relative_to(PROJECT_TEMPLATES).as_posix()
             for path in PROJECT_TEMPLATES.rglob("*") if path.is_file()
         }
-        for rel in sorted(actual - maximum):
-            errors.append(f"project_templates содержит файл вне maximum.yaml: {rel}")
-        for rel in sorted(maximum - actual):
-            errors.append(f"maximum.yaml ссылается на отсутствующий шаблон: {rel}")
+        for rel in sorted(actual - referenced):
+            errors.append(f"project_templates содержит неиспользуемый шаблон: {rel}")
 
     for path in sorted(STACKS.glob("*.yaml")):
         try:

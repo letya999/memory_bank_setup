@@ -1,5 +1,0 @@
-# Совместимый файл для старых инструкций. Новый базовый путь:
-# `just docs-setup-core`. Сайт документации ставится отдельно:
-# `just docs-setup-site`.
-
--r requirements-site.txt

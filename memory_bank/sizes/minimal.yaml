@@ -1,17 +1,16 @@
 id: minimal
 description: >
-  Минимальный memory bank: только маршрутизация, актуальная истина, требования
-  и текущая работа.
+  Минимальный memory bank: маршрутизация, цель продукта и обзор архитектуры.
 
 files:
   - path: AGENTS.md
-    template: AGENTS.md
+    template: AGENTS.minimal.md
     required: true
   - path: CLAUDE.md
     template: CLAUDE.md
     required: false
   - path: README.md
-    template: README.md
+    template: README.minimal.md
     required: true
   - path: QUICKSTART.md
     template: QUICKSTART.md
@@ -33,55 +32,4 @@ files:
     required: true
   - path: docs/architecture/overview.md
     template: docs/architecture/overview.md
-    required: true
-  - path: docs/engineering/index.md
-    template: docs/engineering/index.md
-    required: true
-  - path: docs/engineering/quality-gates.md
-    template: docs/engineering/quality-gates.md
-    required: true
-  - path: docs/adr/index.md
-    template: docs/adr/index.md
-    required: true
-  - path: docs/adr/template.md
-    template: docs/adr/template.md
-    required: true
-  - path: specs/index.md
-    template: specs/index.md
-    required: true
-  - path: specs/spec-template.md
-    template: specs/spec-template.md
-    required: true
-  - path: specs/active/index.md
-    template: specs/active/index.md
-    required: true
-  - path: specs/archive/index.md
-    template: specs/archive/index.md
-    required: true
-  - path: .work/index.md
-    template: .work/index.md
-    required: true
-  - path: .work/todo/.gitkeep
-    template: .work/todo/.gitkeep
-    required: true
-  - path: .work/in-progress/.gitkeep
-    template: .work/in-progress/.gitkeep
-    required: true
-  - path: .work/done/.gitkeep
-    template: .work/done/.gitkeep
-    required: true
-  - path: .work/change-template/plan.md
-    template: .work/change-template/plan.md
-    required: true
-  - path: .work/change-template/state.yaml
-    template: .work/change-template/state.yaml
-    required: true
-  - path: .work/task-template.md
-    template: .work/task-template.md
-    required: false
-  - path: .work/tech-debt/index.md
-    template: .work/tech-debt/index.md
-    required: true
-  - path: .work/tech-debt/debt-template.md
-    template: .work/tech-debt/debt-template.md
     required: true

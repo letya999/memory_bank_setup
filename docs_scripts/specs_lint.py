@@ -20,7 +20,7 @@ TEMPLATE = SPECS / "spec-template.md"
 FRONT_RE = re.compile(r"\A---\n(.*?)\n---\n(.*)\Z", re.S)
 REQ_RE = re.compile(r"^\s*[-*]\s+(R\d+)\.\s+", re.M)
 REF_RE = re.compile(r"\bR\d+\b")
-START = "<!-- СОДЕРЖИМОЕ: генерируется через just fix, руками не править -->"
+START = "<!-- СОДЕРЖИМОЕ: генерируется через just docs-fix, руками не править -->"
 END = "<!-- КОНЕЦ СОДЕРЖИМОГО -->"
 
 
@@ -32,8 +32,11 @@ class Issue:
 
 
 class SpecsLinter:
-    def __init__(self, fix: bool) -> None:
+    def __init__(self, fix: bool, root: Path | None = None) -> None:
         self.fix = fix
+        self.root = root or ROOT
+        self.specs = self.root / "specs"
+        self.template = self.specs / "spec-template.md"
         self.issues: list[Issue] = []
         self.docs: dict[Path, tuple[str, str]] = {}
 
@@ -41,14 +44,14 @@ class SpecsLinter:
         self.issues.append(Issue(path, code, message))
 
     def run(self) -> None:
-        if not TEMPLATE.is_file():
-            self.error(TEMPLATE, "SP01", "нет spec-template.md")
+        if not self.template.is_file():
+            self.error(self.template, "SP01", "нет spec-template.md")
         else:
-            self.check_spec(TEMPLATE, template=True)
+            self.check_spec(self.template, template=True)
 
         seen: dict[str, Path] = {}
         for zone in ZONES:
-            base = SPECS / zone
+            base = self.specs / zone
             if not base.is_dir():
                 self.error(base, "SP02", f"нет папки {zone}")
                 continue
@@ -56,7 +59,7 @@ class SpecsLinter:
                 if path.name == "index.md":
                     continue
                 if path.stem in seen:
-                    self.error(path, "SP03", f"такое имя уже используется: {seen[path.stem].relative_to(SPECS)}")
+                    self.error(path, "SP03", f"такое имя уже используется: {seen[path.stem].relative_to(self.specs)}")
                 seen[path.stem] = path
                 self.check_spec(path, template=False)
 
@@ -78,7 +81,11 @@ class SpecsLinter:
             self.error(path, "SP12", "номер требования повторяется")
 
         acceptance = body.split("## Критерии приёмки", 1)[-1].split("\n## ", 1)[0]
-        unknown = set(REF_RE.findall(acceptance)) - set(requirements)
+        accepted = set(REF_RE.findall(acceptance))
+        missing = set(requirements) - accepted
+        if missing:
+            self.error(path, "SP13", f"для требований нет критериев приёмки: {', '.join(sorted(missing))}")
+        unknown = accepted - set(requirements)
         if unknown:
             self.error(path, "SP13", f"критерии ссылаются на неизвестные требования: {', '.join(sorted(unknown))}")
         if not template and "{{" in body:
@@ -110,7 +117,7 @@ class SpecsLinter:
 
     def sync_indexes(self) -> None:
         for zone in ZONES:
-            base = SPECS / zone
+            base = self.specs / zone
             rows = []
             for path in sorted(base.glob("*.md")):
                 if path.name == "index.md" or path not in self.docs:
@@ -123,10 +130,10 @@ class SpecsLinter:
             "| [active/](active/index.md) | Действующие требования. | - |",
             "| [archive/](archive/index.md) | Прежние требования. | - |",
         ]
-        if TEMPLATE in self.docs:
-            description, verified = self.docs[TEMPLATE]
+        if self.template in self.docs:
+            description, verified = self.docs[self.template]
             root_rows.append(f"| [spec-template.md](spec-template.md) | {description} | {verified} |")
-        self.sync_index(SPECS / "index.md", root_rows)
+        self.sync_index(self.specs / "index.md", root_rows)
 
     def sync_index(self, path: Path, rows: list[str]) -> None:
         if not path.is_file():
@@ -151,8 +158,9 @@ class SpecsLinter:
 
     def report(self) -> int:
         for issue in sorted(self.issues, key=lambda x: (str(x.path), x.code)):
-            print(f"ОШИБКА {issue.path.relative_to(ROOT)} [{issue.code}] {issue.message}")
-        print(f"\nСпецификаций: {len(self.docs) - int(TEMPLATE in self.docs)}, ошибок: {len(self.issues)}")
+            rel = issue.path.relative_to(self.root) if issue.path.is_relative_to(self.root) else issue.path
+            print(f"ОШИБКА {rel} [{issue.code}] {issue.message}")
+        print(f"\nСпецификаций: {len(self.docs) - int(self.template in self.docs)}, ошибок: {len(self.issues)}")
         return 1 if self.issues else 0
 
 
