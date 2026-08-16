@@ -33,10 +33,11 @@ updated: "{{ГГГГ-ММ-ДД}}"
 | Команда | Что делает |
 | ------- | ---------- |
 | `just` | список всех команд |
-| `just check` | всё, что гоняет раннер |
-| `just fix` | пересобрать индексы и доску работ |
+| `just docs-check` | проверить memory bank |
+| `just docs-fix` | пересобрать индексы и доску работ |
+| `just docs-doctor` | проверить окружение документации |
 | `just test` | тесты |
-| `just docs` | локальный просмотр сайта документации |
+| `just docs-serve` | optional: локальный просмотр сайта документации |
 
 Изменение не завершено, пока не прошла `just check`.
 
@@ -65,10 +66,10 @@ updated: "{{ГГГГ-ММ-ДД}}"
 
 ```text
 запрос -> specs/active/SPEC-NNN     что и зачем (для заметной функции)
-       -> .work/todo/CHG-NNN        план и список задач
+       -> .work/todo/CHG-NNN        plan.md и state.yaml
        -> проверка плана в свежей сессии
        -> ветка feature/CHG-NNN
-       -> .work/in-progress/CHG-NNN задачи едут из next в now и done
+       -> .work/in-progress/CHG-NNN worker меняет state.yaml, dispatcher читает его
        -> .work/done/CHG-NNN        не осталось незакрытых
        -> обновление docs и adr
        -> merge, папка изменения удаляется

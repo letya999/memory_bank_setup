@@ -6,7 +6,7 @@ last_verified: "{{ГГГГ-ММ-ДД}}"
 # Сайт документации
 
 Собирается MkDocs с темой Material, конфиг в `docs_scripts/mkdocs.yml`. Запуск только через
-`just docs` и `just build-docs`.
+`just docs-serve` и `just docs-build`.
 
 ## Что включено и почему
 

@@ -1,0 +1,10 @@
+id: dart
+detect:
+  - pubspec.yaml
+recommended_setup:
+  - dart pub get
+alternatives:
+  - flutter pub get
+notes:
+  - "pubspec.lock версионируется для приложений."
+  - "Flutter-команды отделяются от чистого Dart, если проект поддерживает оба режима."

@@ -1,0 +1,12 @@
+id: typescript
+detect:
+  - package.json
+  - tsconfig.json
+recommended_setup:
+  - npm ci
+alternatives:
+  - pnpm install --frozen-lockfile
+  - bun install --frozen-lockfile
+notes:
+  - "Не использовать глобальные npm-пакеты для проверок проекта."
+  - "Generated clients проверять отдельной read-only командой."

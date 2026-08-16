@@ -3,10 +3,11 @@
 
 Запускается через just, а не напрямую:
 
-    just lint-docs      проверить
-    just fix            пересобрать таблицы в index.md
+    just docs-check-docs   проверить
+    just docs-fix          пересобрать таблицы в index.md
 
-Флаги: --template разрешает плейсхолдеры {{...}}, --fix перегенерирует индексы,
+Флаги: --template разрешает плейсхолдеры {{...}}, --changed-only проверяет
+только staged Markdown-файлы для pre-commit, --fix перегенерирует индексы,
 --max-age задаёт порог протухания, --format github выводит аннотации для раннера.
 
 Код возврата 1, если есть хотя бы одна ошибка. Предупреждения не влияют на код возврата.
@@ -17,6 +18,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import re
+import subprocess
 import sys
 
 import yaml
@@ -88,10 +90,12 @@ class Issue:
 
 
 class Linter:
-    def __init__(self, template_mode: bool, max_age: int, fix: bool = False) -> None:
+    def __init__(self, template_mode: bool, max_age: int, fix: bool = False,
+                 changed_only: bool = False) -> None:
         self.template_mode = template_mode
         self.max_age = max_age
         self.fix = fix
+        self.changed_only = changed_only
         self.issues: list[Issue] = []
         self.descriptions: dict[Path, str] = {}
 
@@ -104,6 +108,9 @@ class Linter:
         self.issues.append(Issue("warning", path, line, code, message))
 
     def collect_files(self) -> list[Path]:
+        if self.changed_only:
+            return self.collect_changed_files()
+
         files: list[Path] = []
         for name in ROOT_DOCS:
             p = ROOT / name
@@ -114,6 +121,29 @@ class Linter:
             if base.exists():
                 files.extend(sorted(base.rglob("*.md")))
         return files
+
+    def collect_changed_files(self) -> list[Path]:
+        try:
+            out = subprocess.check_output(
+                ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
+                cwd=ROOT,
+                text=True,
+                stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            return []
+        files: list[Path] = []
+        allowed_roots = ("docs", "specs", ".work")
+        allowed_root_docs = set(ROOT_DOCS)
+        for raw in out.splitlines():
+            rel = Path(raw)
+            if rel.suffix != ".md":
+                continue
+            if rel.as_posix() in allowed_root_docs or rel.parts[:1] and rel.parts[0] in allowed_roots:
+                path = ROOT / rel
+                if path.exists():
+                    files.append(path)
+        return sorted(set(files))
 
     def needs_frontmatter(self, path: Path) -> bool:
         """Frontmatter несут документы, а не рабочие артефакты.
@@ -156,9 +186,10 @@ class Linter:
             if not self.template_mode:
                 self.check_placeholders(path, text)
 
-        self.check_indexes()
-        if not self.fix:
-            self.sync_index_tables()
+        if not self.changed_only:
+            self.check_indexes()
+            if not self.fix:
+                self.sync_index_tables()
         return 0
 
     def check_frontmatter(self, path: Path, text: str) -> None:
@@ -405,7 +436,7 @@ class Linter:
                 else:
                     self.error(
                         index, 1, "IX005",
-                        "таблица содержимого разошлась с папкой. Запусти just fix",
+                        "таблица содержимого разошлась с папкой. Запусти just docs-fix",
                     )
 
     def check_index_form(self, path: Path, text: str) -> None:
@@ -643,10 +674,17 @@ def main() -> int:
                         help="порог протухания last_verified в днях")
     parser.add_argument("--fix", action="store_true",
                         help="пересобрать таблицы содержимого в index.md")
+    parser.add_argument("--changed-only", action="store_true",
+                        help="проверить только staged Markdown-файлы для pre-commit")
     parser.add_argument("--format", choices=["text", "github"], default="text")
     args = parser.parse_args()
 
-    linter = Linter(template_mode=args.template, max_age=args.max_age, fix=args.fix)
+    linter = Linter(
+        template_mode=args.template,
+        max_age=args.max_age,
+        fix=args.fix,
+        changed_only=args.changed_only,
+    )
     linter.run()
     if args.format == "github":
         return linter.report_github()

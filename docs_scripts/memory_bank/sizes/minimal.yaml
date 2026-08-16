@@ -1,0 +1,89 @@
+id: minimal
+description: >
+  Минимальный memory bank: только маршрутизация, актуальная истина, требования
+  и текущая работа.
+
+files:
+  - path: AGENTS.md
+    template: AGENTS.template.md
+    agent_template: docs_scripts/memory_bank/agent_templates/agents.md
+    required: true
+  - path: CLAUDE.md
+    template: CLAUDE.template.md
+    agent_template: docs_scripts/memory_bank/agent_templates/agents.md
+    required: false
+  - path: README.md
+    template: README.template.md
+    agent_template: docs_scripts/memory_bank/agent_templates/readme.md
+    required: true
+  - path: QUICKSTART.md
+    template: QUICKSTART.template.md
+    agent_template: docs_scripts/memory_bank/agent_templates/quickstart.md
+    required: true
+  - path: SECURITY.md
+    template: SECURITY.md
+    required: true
+  - path: docs/index.md
+    template: docs/index.md
+    agent_template: docs_scripts/memory_bank/agent_templates/index.md
+    required: true
+  - path: docs/product/index.md
+    template: docs/product/index.md
+    required: true
+  - path: docs/product/vision.md
+    template: docs/product/vision.md
+    agent_template: docs_scripts/memory_bank/agent_templates/current-doc.md
+    required: true
+  - path: docs/architecture/index.md
+    template: docs/architecture/index.md
+    required: true
+  - path: docs/architecture/overview.md
+    template: docs/architecture/overview.md
+    agent_template: docs_scripts/memory_bank/agent_templates/current-doc.md
+    required: true
+  - path: docs/engineering/index.md
+    template: docs/engineering/index.md
+    required: true
+  - path: docs/engineering/quality-gates.md
+    template: docs/engineering/quality-gates.md
+    agent_template: docs_scripts/memory_bank/agent_templates/current-doc.md
+    required: true
+  - path: docs/adr/index.md
+    template: docs/adr/index.md
+    required: true
+  - path: docs/adr/template.md
+    template: docs/adr/template.md
+    agent_template: docs_scripts/memory_bank/agent_templates/adr.md
+    required: true
+  - path: specs/index.md
+    template: specs/index.md
+    required: true
+  - path: specs/TEMPLATE-SPEC.md
+    template: specs/TEMPLATE-SPEC.md
+    agent_template: docs_scripts/memory_bank/agent_templates/spec.md
+    required: true
+  - path: specs/active/index.md
+    template: specs/active/index.md
+    required: true
+  - path: specs/archive/index.md
+    template: specs/archive/index.md
+    required: true
+  - path: .work/index.md
+    template: .work/index.md
+    agent_template: docs_scripts/memory_bank/agent_templates/work.md
+    required: true
+  - path: .work/TEMPLATE-CHG/plan.md
+    template: .work/TEMPLATE-CHG/plan.md
+    agent_template: docs_scripts/memory_bank/agent_templates/change-plan.md
+    required: true
+  - path: .work/TEMPLATE-CHG/state.yaml
+    template: .work/TEMPLATE-CHG/state.yaml
+    agent_template: docs_scripts/memory_bank/agent_templates/change-state.md
+    required: true
+  - path: .work/tech-debt/index.md
+    template: .work/tech-debt/index.md
+    required: true
+  - path: .work/tech-debt/TEMPLATE-DEBT.md
+    template: .work/tech-debt/TEMPLATE-DEBT.md
+    agent_template: docs_scripts/memory_bank/agent_templates/tech-debt.md
+    required: true

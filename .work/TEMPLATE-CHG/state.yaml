@@ -1,0 +1,18 @@
+# Локальное состояние изменения. Worker меняет свою задачу здесь, dispatcher
+# читает этот файл и переводит задачу в accepted/rejected/closed.
+# idle в терминале не является статусом готовности.
+
+tasks:
+  T-01:
+    title: "{{Что сделать проверяемой формулировкой}}"
+    status: "ready"
+    depends_on: []
+    touches: []
+    owner: ""
+  T-02:
+    title: "{{Следующий проверяемый шаг}}"
+    status: "pending"
+    depends_on:
+      - T-01
+    touches: []
+    owner: ""

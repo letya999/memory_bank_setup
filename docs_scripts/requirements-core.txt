@@ -1,0 +1,4 @@
+# Базовые проверки memory bank. Должны работать без Node/npm и без MkDocs.
+
+PyYAML==6.0.2
+yamllint==1.35.1

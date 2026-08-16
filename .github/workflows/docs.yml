@@ -14,7 +14,11 @@ on:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,21 +31,19 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
       - uses: extractions/setup-just@v3
 
-      - run: just setup
+      - run: just docs-setup-core
 
-      - name: Все проверки
+      - name: Базовые проверки memory bank
         run: just ci
 
-  diagrams:
+  site:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -53,9 +55,7 @@ jobs:
 
       - uses: extractions/setup-just@v3
 
-      - name: Разбор диаграмм
-        # check-docs проверяет тип диаграммы и скобки, но содержимое блока
-        # понимает только сам mermaid.
-        run: |
-          npm install -g @mermaid-js/mermaid-cli@11
-          just check-mermaid
+      - run: just docs-setup-site
+
+      - name: Сайт, Markdown и Mermaid
+        run: just docs-check-site

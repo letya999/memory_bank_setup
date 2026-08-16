@@ -1,0 +1,11 @@
+id: javascript
+detect:
+  - package.json
+recommended_setup:
+  - npm ci
+alternatives:
+  - pnpm install --frozen-lockfile
+  - bun install --frozen-lockfile
+notes:
+  - "Выбери один package manager как официальный путь."
+  - "npx --yes допустим только для одноразовой диагностики, не для CI."
