@@ -15,12 +15,15 @@ docs_lint.py проверяет тип диаграммы и баланс ско
 from __future__ import annotations
 
 import re
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "docs_scripts"
 BLOCK_RE = re.compile(r"^```mermaid\n(.*?)^```", re.S | re.M)
 SKIP_DIRS = {".git", "site", "node_modules", ".venv"}
 
@@ -32,6 +35,15 @@ def main() -> int:
 
     failures = 0
     checked = 0
+
+    if os.name == "nt":
+        local_mmdc = SCRIPTS / "node_modules" / ".bin" / "mmdc.cmd"
+    else:
+        local_mmdc = SCRIPTS / "node_modules" / ".bin" / "mmdc"
+    mmdc = str(local_mmdc) if local_mmdc.exists() else shutil.which("mmdc")
+    if not mmdc:
+        print("mmdc не найден. Запусти just docs-setup-site.", file=sys.stderr)
+        return 2
 
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "out.svg"
@@ -45,7 +57,7 @@ def main() -> int:
                 src = Path(tmp) / f"block{index}.mmd"
                 src.write_text(block, encoding="utf-8")
                 result = subprocess.run(
-                    ["mmdc", "-i", str(src), "-o", str(out)],
+                    [mmdc, "-i", str(src), "-o", str(out)],
                     capture_output=True, text=True,
                 )
                 checked += 1

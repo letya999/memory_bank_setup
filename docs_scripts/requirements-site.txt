@@ -1,0 +1,9 @@
+# Optional layer для локального сайта документации.
+
+-r requirements-core.txt
+
+mkdocs==1.6.1
+mkdocs-material==9.7.7
+pymdown-extensions==11.0.1
+mkdocs-awesome-pages-plugin==2.9.3
+mkdocs-git-revision-date-localized-plugin==1.3.0

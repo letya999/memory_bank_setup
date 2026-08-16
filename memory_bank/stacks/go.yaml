@@ -1,0 +1,10 @@
+id: go
+detect:
+  - go.mod
+recommended_setup:
+  - go mod download
+alternatives:
+  - go env GOPATH
+notes:
+  - "go.sum версионируется."
+  - "Проверки должны работать без записи в исходники."

@@ -1,0 +1,12 @@
+id: python
+detect:
+  - pyproject.toml
+  - requirements.txt
+recommended_setup:
+  - uv sync
+alternatives:
+  - python -m venv .venv
+  - pipx run
+notes:
+  - ".venv не коммитить."
+  - "Lock-файл версионировать, если проект его использует."

@@ -1,0 +1,10 @@
+id: rust
+detect:
+  - Cargo.toml
+recommended_setup:
+  - cargo fetch --locked
+alternatives:
+  - cargo fetch
+notes:
+  - "Cargo.lock версионируется для приложений и CLI."
+  - "cargo fmt и cargo clippy разделяются на static checks."

@@ -11,6 +11,7 @@ yaml-files:
 ignore: |
   .site/
   .venv/
+  .serena/
   node_modules/
 
 rules:
